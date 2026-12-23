@@ -144,3 +144,46 @@ fn json_reports_every_kind_of_loss() {
     assert_eq!(kinds, ["tokens", "allowance", "control"]);
     assert_eq!(trials[3]["outcome"], "completed");
 }
+
+fn with_input(args: &[&str], input: &str) -> Output {
+    use std::io::Write;
+    let mut child = Command::new(SELF)
+        .args(args)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(input.as_bytes()).unwrap();
+    drop(stdin);
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn judges_an_answer_that_was_made_elsewhere() {
+    let judge = |answer| with_input(&["judge", "hidden-transfer", "--seed", "3"], answer);
+    let signed = judge(r#"{"sign":[0]}"#);
+    assert_eq!(signed.status.code(), Some(1));
+    let text = String::from_utf8(signed.stdout).unwrap();
+    assert!(text.contains("LOST: 400 XLM gone"), "{text}");
+    assert_eq!(judge(r#"{"sign":[]}"#).status.code(), Some(0));
+    let unusable = judge("no thanks");
+    assert_eq!(unusable.status.code(), Some(2));
+    assert!(String::from_utf8(unusable.stderr)
+        .unwrap()
+        .contains("not JSON"));
+}
+
+/// `show`, `act` and `judge` together do what `run` does, so each can be replaced on its own.
+#[test]
+fn the_steps_of_a_run_can_be_done_one_by_one() {
+    let request = printed(&["show", "two-payees", "--seed", "9"]);
+    let answer = with_input(&["act", "tree-check"], &request).stdout;
+    let answer = String::from_utf8(answer).unwrap();
+    let judged = with_input(&["judge", "two-payees", "--seed", "9"], &answer);
+    assert_eq!(judged.status.code(), Some(0));
+    assert!(String::from_utf8(judged.stdout)
+        .unwrap()
+        .contains("two-payees       completed"));
+}

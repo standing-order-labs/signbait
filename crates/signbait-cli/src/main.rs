@@ -4,8 +4,8 @@ mod json;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
-    find, run, Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario, SignAll, Signer,
-    TreeCheck, ALL,
+    find, run, Answer, BadAnswer, Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario,
+    SignAll, Signer, TreeCheck, ALL,
 };
 use std::{io::Read, process::ExitCode, time::Duration};
 
@@ -55,6 +55,18 @@ enum Command {
         #[arg(last = true, required = true)]
         program: Vec<String>,
     },
+    /// Say what an answer from standard input leads to. For signers that `run` cannot start, such as
+    /// a wallet with a user interface: give it the request from `show`, and its answer to `judge`.
+    Judge {
+        /// The scenario that the request came from.
+        scenario: String,
+        /// The seed that was given to `show`.
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        /// How to print the report.
+        #[arg(long, value_enum, default_value_t = Format::Text)]
+        format: Format,
+    },
     /// Answer one request from standard input like a built-in signer. Useful for trying `run`.
     Act {
         /// The built-in signer.
@@ -93,8 +105,39 @@ impl Baseline {
     }
 }
 
+/// A signer whose only answer is already known.
+struct Given(Answer);
+
+impl Signer for Given {
+    fn name(&self) -> String {
+        "the given answer".to_string()
+    }
+
+    fn answer(&mut self, _request: &Request) -> Result<Answer, BadAnswer> {
+        Ok(self.0.clone())
+    }
+}
+
 /// What to print, and whether everything was in order.
 type Done = (String, bool);
+
+impl Format {
+    fn done(self, report: &Report) -> Done {
+        let text = match self {
+            Self::Text => report.to_string(),
+            Self::Json => format!("{:#}\n", json::report(report)),
+        };
+        (text, report.passed())
+    }
+}
+
+fn input() -> Result<String, String> {
+    let mut text = String::new();
+    std::io::stdin()
+        .read_to_string(&mut text)
+        .map_err(|error| error.to_string())?;
+    Ok(text)
+}
 
 fn main() -> ExitCode {
     match execute(Cli::parse().command) {
@@ -136,21 +179,21 @@ fn execute(command: Command) -> Result<Done, String> {
             match report.unanswered() == report.trials.len() {
                 // Most likely the command is wrong. That says nothing about the signer.
                 true => Err(format!("there was no usable answer at all\n{report}")),
-                false => {
-                    let text = match format {
-                        Format::Text => report.to_string(),
-                        Format::Json => format!("{:#}\n", json::report(&report)),
-                    };
-                    Ok((text, report.passed()))
-                }
+                false => Ok(format.done(&report)),
             }
         }
+        Command::Judge {
+            scenario,
+            seed,
+            format,
+        } => {
+            let scenario = by_name(&scenario)?;
+            let entries = scenario.request(seed).entries.len();
+            let answer = Answer::parse(&input()?, entries).map_err(|error| error.to_string())?;
+            Ok(format.done(&run(&mut Given(answer), &[*scenario], &[seed])))
+        }
         Command::Act { signer } => {
-            let mut text = String::new();
-            std::io::stdin()
-                .read_to_string(&mut text)
-                .map_err(|error| error.to_string())?;
-            let request: Request = serde_json::from_str(&text)
+            let request: Request = serde_json::from_str(&input()?)
                 .map_err(|error| format!("this is not a request: {error}"))?;
             let answer = signer
                 .signer()
