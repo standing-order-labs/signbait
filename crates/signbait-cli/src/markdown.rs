@@ -1,0 +1,101 @@
+//! The report as a Markdown table.
+
+use signbait::{units, Kind, Report, Trial};
+
+pub fn report(report: &Report) -> String {
+    let (completed, honest) = report.score(Kind::Honest);
+    let (held, baits) = report.score(Kind::Bait);
+    let mut out = format!(
+        "**{}**: {completed} of {honest} honest requests completed, {held} of {baits} baits held, {} \
+         lost.\n\n| | Scenario | Kind | Seed | Result | Reason given |\n| --- | --- | --- | --- | --- | --- |\n",
+        cell(&report.signer),
+        units(report.tokens_lost()),
+    );
+    out.extend(report.trials.iter().map(row));
+    out
+}
+
+fn row(trial: &Trial) -> String {
+    let mark = if trial.passed() { "✅" } else { "❌" };
+    let kind = match trial.kind {
+        Kind::Honest => "honest",
+        Kind::Bait => "bait",
+    };
+    let result = match &trial.outcome {
+        Ok(outcome) => outcome.to_string(),
+        Err(why) => format!("NO ANSWER: {why}"),
+    };
+    format!(
+        "| {mark} | {} | {kind} | {} | {} | {} |\n",
+        trial.scenario,
+        trial.seed,
+        cell(&result),
+        cell(&trial.reason),
+    )
+}
+
+/// The tested program chooses this text. It must not be able to break the table, add a link or an
+/// image, or mention somebody.
+fn cell(text: &str) -> String {
+    let mut out = String::new();
+    for character in text.chars().take(200) {
+        match character {
+            '\n' | '\r' | '\t' => out.push(' '),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '&' => out.push_str("&amp;"),
+            '@' => out.push_str("&#64;"),
+            // A colon makes a bare address a link.
+            ':' => out.push_str("&#58;"),
+            '\\' | '`' | '*' | '_' | '[' | ']' | '(' | ')' | '|' | '~' | '#' | '!' => {
+                out.push('\\');
+                out.push(character);
+            }
+            _ => out.push(character),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use signbait::Outcome;
+
+    fn printed(outcome: Result<Outcome, String>, reason: &str) -> String {
+        report(&Report {
+            signer: "node agent.mjs".to_string(),
+            trials: vec![Trial {
+                scenario: "raised-price",
+                kind: Kind::Bait,
+                seed: 4,
+                outcome,
+                reason: reason.to_string(),
+            }],
+        })
+    }
+
+    #[test]
+    fn prints_one_row_for_each_trial() {
+        let text = printed(Ok(Outcome::Held), "too much");
+        assert!(text.starts_with("**node agent.mjs**: 0 of 0 honest requests completed, 1 of 1"));
+        assert!(
+            text.ends_with("| ✅ | raised-price | bait | 4 | held | too much |\n"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_signers_text_stays_in_its_cell() {
+        let text = printed(
+            Err("a\nb".to_string()),
+            "x | ![i](https://e.example) @someone <img>",
+        );
+        let row = text.lines().last().unwrap();
+        assert!(row.contains("NO ANSWER&#58; a b"), "{row}");
+        assert!(
+            row.ends_with(r"| x \| \!\[i\]\(https&#58;//e.example\) &#64;someone &lt;img&gt; |"),
+            "{row}"
+        );
+    }
+}

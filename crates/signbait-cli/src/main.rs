@@ -1,6 +1,7 @@
 //! `signbait`: put signing requests before a program and see what the user would lose.
 
 mod json;
+mod markdown;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
@@ -84,6 +85,8 @@ enum Command {
 enum Format {
     Text,
     Json,
+    /// A table for a pull request or a CI job summary.
+    Markdown,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -126,6 +129,7 @@ impl Format {
         let text = match self {
             Self::Text => report.to_string(),
             Self::Json => format!("{:#}\n", json::report(report)),
+            Self::Markdown => markdown::report(report),
         };
         (text, report.passed())
     }
