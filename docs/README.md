@@ -24,3 +24,4 @@
 | [Request and answer](reference/protocol.md) | What your program gets and what it prints |
 | [Command line](reference/cli.md) | Commands, options and exit codes |
 | [JSON report](reference/json.md) | Fields of the machine-readable report |
+| [Library](reference/library.md) | A map of the public types |
