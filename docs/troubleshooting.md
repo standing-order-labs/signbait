@@ -46,6 +46,7 @@ fails the honest requests. Repair those first.
 | Problem | What to do |
 | --- | --- |
 | `link.exe` or a C compiler is missing | See [Set up](development.md#set-up) |
+| `error calling dlltool` on Windows | rustup uses the `gnu` toolchain, which needs extra tools. Install the Visual Studio C++ build tools and run `rustup set default-host x86_64-pc-windows-msvc` |
 | The first build is slow | It compiles the Soroban host. Later builds are fast |
 | `stellar-cli is missing` | Only `scripts/build-wasm.sh` needs it. Install the version in [Set up](development.md#set-up) |
 
