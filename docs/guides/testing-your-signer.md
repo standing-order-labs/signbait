@@ -34,6 +34,22 @@ signbait run --jobs 4 -- node examples/agents/over-http.mjs http://127.0.0.1:300
 It passes each request on and prints the answer. It refuses addresses on other machines, so that these
 requests do not reach a live service by accident.
 
+## Try a failure again
+
+```sh
+signbait run --save failures -- node my-adapter.mjs
+```
+
+For each failure the folder `failures` holds the request, named after the scenario and the seed, and the
+answer if there was one. While you repair your signer, give it that request without running the others:
+
+```sh
+node my-adapter.mjs < failures/hidden-approval-0.request.json | signbait judge hidden-approval --seed 0
+```
+
+Files from earlier runs stay in the folder. The key for `SIGNBAIT_SECRET_KEY` is not written to it, so
+this works for signers that name positions. A signer that holds the key needs `run --only` instead.
+
 ## If your signer cannot be started
 
 For a wallet with a user interface, use `show` and `judge`:

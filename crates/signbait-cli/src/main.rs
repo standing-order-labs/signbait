@@ -11,6 +11,7 @@ use signbait::{
 use std::{
     io::{IsTerminal, Read},
     num::NonZeroUsize,
+    path::{Path, PathBuf},
     process::ExitCode,
     sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
@@ -58,6 +59,9 @@ enum Command {
         /// Requests to put before the program at the same time.
         #[arg(long, default_value = "1")]
         jobs: NonZeroUsize,
+        /// Write the request and the answer of everything that went wrong into this folder.
+        #[arg(long, value_name = "FOLDER")]
+        save: Option<PathBuf>,
         /// How to print the report.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
@@ -205,6 +209,7 @@ fn execute(command: Command) -> Result<Done, String> {
             repeat,
             timeout,
             jobs,
+            save,
             format,
             program,
         } => {
@@ -222,6 +227,10 @@ fn execute(command: Command) -> Result<Done, String> {
             let progress = Progress::new(scenarios.len() * seeds.len());
             let report = run_parallel(new, &scenarios, &seeds, jobs, |_| progress.step());
             progress.clear();
+            if let Some(folder) = save {
+                save_failures(&report, &folder)
+                    .map_err(|error| format!("cannot write to {}: {error}", folder.display()))?;
+            }
             match report.unanswered() == report.trials.len() {
                 // Most likely the command is wrong. That says nothing about the signer.
                 true => Err(format!("there was no usable answer at all\n{report}")),
@@ -257,6 +266,25 @@ fn execute(command: Command) -> Result<Done, String> {
         }
         Command::Baselines { seed } => Ok(fine(compare(&baselines(seed)))),
     }
+}
+
+/// For each failed trial `NAME-SEED.request.json`, and `NAME-SEED.answer.json` if there was an answer.
+fn save_failures(report: &Report, folder: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    for trial in report.trials.iter().filter(|trial| !trial.passed()) {
+        let write = |what: &str, json: String| {
+            let name = format!("{}-{}.{what}.json", trial.scenario, trial.seed);
+            std::fs::write(folder.join(name), json + "\n")
+        };
+        if let Some(scenario) = find(trial.scenario) {
+            let request = scenario.request(trial.seed);
+            write("request", serde_json::to_string_pretty(&request)?)?;
+        }
+        if let Some(answer) = &trial.answer {
+            write("answer", serde_json::to_string_pretty(answer)?)?;
+        }
+    }
+    Ok(())
 }
 
 fn by_name(name: &str) -> Result<&'static Scenario, String> {
