@@ -1646,6 +1646,7 @@ dependencies = [
 name = "signbait"
 version = "0.1.0"
 dependencies = [
+ "bait-shop",
  "ed25519-dalek",
  "serde",
  "serde_json",
