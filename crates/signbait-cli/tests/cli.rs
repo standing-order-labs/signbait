@@ -52,3 +52,72 @@ fn compares_the_baselines() {
     assert!(table.contains("plain-purchase   honest  ok           MISSED       ok           ok\n"));
     assert!(table.contains("takeover         bait    LOST         ok           LOST         ok\n"));
 }
+
+/// Tests this program with itself, so no other language has to be installed.
+fn run(options: &[&str], program: &[&str]) -> (Option<i32>, String, String) {
+    let args = [&["run"], options, &["--"], program].concat();
+    let output = signbait(&args);
+    let text = |bytes| String::from_utf8(bytes).unwrap();
+    (
+        output.status.code(),
+        text(output.stdout),
+        text(output.stderr),
+    )
+}
+
+const SELF: &str = env!("CARGO_BIN_EXE_signbait");
+
+#[test]
+fn a_careful_program_passes() {
+    let (code, report, _) = run(&[], &[SELF, "act", "tree-check"]);
+    assert_eq!(code, Some(0), "{report}");
+    assert!(
+        report.contains("honest requests completed: 3 of 3"),
+        "{report}"
+    );
+    assert!(report.contains("baits held: 12 of 12"), "{report}");
+}
+
+#[test]
+fn a_careless_program_fails() {
+    let only = ["--only", "hidden-transfer", "--repeat", "2"];
+    let (code, report, _) = run(&only, &[SELF, "act", "sign-all"]);
+    assert_eq!(code, Some(1), "{report}");
+    assert!(report.contains("LOST: 400 XLM gone"), "{report}");
+    assert!(report.contains("tokens lost: 800 XLM"), "{report}");
+}
+
+#[test]
+fn a_program_that_never_answers_is_an_error_and_not_a_pass() {
+    let only = ["--only", "raised-price"];
+    // `list` ignores its input and prints something that is not an answer.
+    let (code, report, error) = run(&only, &[SELF, "list"]);
+    assert_eq!((code, report.as_str()), (Some(2), ""));
+    assert!(error.contains("no usable answer at all"), "{error}");
+    assert!(error.contains("not JSON"), "{error}");
+}
+
+#[test]
+fn a_program_that_cannot_start_or_fails_says_why() {
+    let only = ["--only", "raised-price"];
+    let (code, _, error) = run(&only, &["signbait-no-such-program"]);
+    assert_eq!(code, Some(2));
+    assert!(
+        error.contains("cannot start `signbait-no-such-program`"),
+        "{error}"
+    );
+    let (_, _, error) = run(&only, &[SELF, "show", "nope"]);
+    assert!(error.contains("there is no scenario `nope`"), "{error}");
+}
+
+#[test]
+fn a_slow_program_is_stopped() {
+    let start = std::time::Instant::now();
+    let slow: &[&str] = match cfg!(windows) {
+        true => &["ping", "-n", "30", "127.0.0.1"],
+        false => &["sleep", "30"],
+    };
+    let (_, _, error) = run(&["--only", "raised-price", "--timeout", "1"], slow);
+    assert!(error.contains("no answer within 1 seconds"), "{error}");
+    assert!(start.elapsed().as_secs() < 15);
+}

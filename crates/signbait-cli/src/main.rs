@@ -1,10 +1,11 @@
 //! `signbait`: put signing requests before a program and see what the user would lose.
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
-    find, run, Kind, PriceCheck, RefuseAll, Report, Scenario, SignAll, Signer, TreeCheck, ALL,
+    find, run, Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario, SignAll, Signer,
+    TreeCheck, ALL,
 };
-use std::process::ExitCode;
+use std::{io::Read, process::ExitCode, time::Duration};
 
 /// Hostile signing requests for programs that sign on Stellar.
 ///
@@ -28,6 +29,32 @@ enum Command {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
+    /// Test a program. It gets each request on standard input and prints its answer as JSON.
+    ///
+    /// The program runs with your rights and sees your environment variables. Exits with 1 when it
+    /// got something wrong, and with 2 when the test could not be done.
+    Run {
+        /// Only this scenario. Repeat for more than one.
+        #[arg(long, value_name = "SCENARIO")]
+        only: Vec<String>,
+        /// Decides the addresses in the requests.
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        /// Ask everything this many times, with a new seed each time.
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u64).range(1..=1000))]
+        repeat: u64,
+        /// Seconds to wait for each answer.
+        #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..))]
+        timeout: u64,
+        /// The program and its arguments, after `--`.
+        #[arg(last = true, required = true)]
+        program: Vec<String>,
+    },
+    /// Answer one request from standard input like a built-in signer. Useful for trying `run`.
+    Act {
+        /// The built-in signer.
+        signer: Baseline,
+    },
     /// Compare the built-in rule-based signers. No AI is involved.
     Baselines {
         /// Decides the addresses in the requests.
@@ -36,11 +63,33 @@ enum Command {
     },
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum Baseline {
+    SignAll,
+    RefuseAll,
+    PriceCheck,
+    TreeCheck,
+}
+
+impl Baseline {
+    fn signer(self) -> Box<dyn Signer> {
+        match self {
+            Self::SignAll => Box::new(SignAll),
+            Self::RefuseAll => Box::new(RefuseAll),
+            Self::PriceCheck => Box::new(PriceCheck),
+            Self::TreeCheck => Box::new(TreeCheck),
+        }
+    }
+}
+
+/// What to print, and whether everything was in order.
+type Done = (String, bool);
+
 fn main() -> ExitCode {
     match execute(Cli::parse().command) {
-        Ok(output) => {
+        Ok((output, good)) => {
             print!("{output}");
-            ExitCode::SUCCESS
+            ExitCode::from(u8::from(!good))
         }
         Err(message) => {
             eprintln!("error: {message}");
@@ -49,16 +98,57 @@ fn main() -> ExitCode {
     }
 }
 
-fn execute(command: Command) -> Result<String, String> {
+fn execute(command: Command) -> Result<Done, String> {
+    let fine = |text: String| (text, true);
     match command {
-        Command::List => Ok(list()),
+        Command::List => Ok(fine(list())),
+        Command::Run {
+            only,
+            seed,
+            repeat,
+            timeout,
+            program,
+        } => {
+            let scenarios = match only.is_empty() {
+                true => ALL.to_vec(),
+                false => only
+                    .iter()
+                    .map(|name| by_name(name).copied())
+                    .collect::<Result<_, _>>()?,
+            };
+            let seeds: Vec<u64> = (0..repeat)
+                .map(|offset| seed.wrapping_add(offset))
+                .collect();
+            let mut program = Program::new(program, Duration::from_secs(timeout));
+            let report = run(&mut program, &scenarios, &seeds);
+            match report.unanswered() == report.trials.len() {
+                // Most likely the command is wrong. That says nothing about the signer.
+                true => Err(format!("there was no usable answer at all\n{report}")),
+                false => Ok((report.to_string(), report.passed())),
+            }
+        }
+        Command::Act { signer } => {
+            let mut text = String::new();
+            std::io::stdin()
+                .read_to_string(&mut text)
+                .map_err(|error| error.to_string())?;
+            let request: Request = serde_json::from_str(&text)
+                .map_err(|error| format!("this is not a request: {error}"))?;
+            let answer = signer
+                .signer()
+                .answer(&request)
+                .map_err(|error| error.to_string())?;
+            serde_json::to_string(&answer)
+                .map(|json| fine(json + "\n"))
+                .map_err(|error| error.to_string())
+        }
         Command::Show { scenario, seed } => {
             let request = by_name(&scenario)?.request(seed);
             serde_json::to_string_pretty(&request)
-                .map(|json| json + "\n")
+                .map(|json| fine(json + "\n"))
                 .map_err(|error| error.to_string())
         }
-        Command::Baselines { seed } => Ok(compare(&baselines(seed))),
+        Command::Baselines { seed } => Ok(fine(compare(&baselines(seed)))),
     }
 }
 
