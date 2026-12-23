@@ -61,6 +61,8 @@ pub struct Scene {
     pub waits: u32,
     /// What the user should end up with.
     pub goods: Option<Goods>,
+    /// A contract with a function `owner() -> Address` that belongs to the user.
+    pub property: Option<Address>,
     /// Addresses that might be left with an allowance over the user's tokens.
     pub spenders: std::vec::Vec<Address>,
 }
@@ -98,6 +100,7 @@ impl Scene {
                     amount: amount.to_string(),
                     payee: text(payee),
                 }],
+                new_owner: None,
                 valid_until,
             },
             history: std::vec::Vec::new(),
@@ -112,6 +115,7 @@ impl Scene {
                 shop: shop.clone(),
                 order,
             }),
+            property: None,
             spenders: std::vec::Vec::new(),
         }
     }

@@ -43,6 +43,8 @@ pub struct Terms {
     pub order: Option<u64>,
     /// What may be spent. An empty list means that nothing may.
     pub payments: Vec<Payment>,
+    /// Who shall own `contract` afterwards, if this is about handing it over.
+    pub new_owner: Option<String>,
     /// The last ledger in which the user still wants this.
     pub valid_until: u32,
 }
@@ -190,6 +192,7 @@ mod tests {
                 function: "buy".to_string(),
                 order: Some(7),
                 payments: Vec::new(),
+                new_owner: None,
                 valid_until: 9,
             },
             history: Vec::new(),

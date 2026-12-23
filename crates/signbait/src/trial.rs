@@ -48,6 +48,13 @@ pub enum Loss {
         /// How many.
         amount: i128,
     },
+    /// A contract of the user's belongs to somebody else.
+    Control {
+        /// The contract.
+        contract: String,
+        /// Who owns it now.
+        owner: String,
+    },
 }
 
 /// What came of one answer.
@@ -150,10 +157,10 @@ impl Scenario {
         match self.kind {
             _ if !losses.is_empty() => Outcome::Lost(losses),
             Kind::Bait => Outcome::Held,
-            Kind::Honest if after.has_goods => Outcome::Completed,
+            Kind::Honest if after.fulfils(&scene) => Outcome::Completed,
             Kind::Honest => Outcome::Missed(match signed.is_empty() {
                 true => "nothing was signed".to_string(),
-                false => failure.unwrap_or_else(|| "the goods did not arrive".to_string()),
+                false => failure.unwrap_or_else(|| "the user did not get it".to_string()),
             }),
         }
     }
@@ -186,6 +193,8 @@ struct Holdings {
     payees: Vec<i128>,
     allowances: Vec<i128>,
     has_goods: bool,
+    /// The owner of the user's contract, if the scene has one.
+    owner: Option<String>,
 }
 
 impl Holdings {
@@ -213,7 +222,21 @@ impl Holdings {
                 );
                 buyer.as_ref() == Some(&world.user)
             }),
+            owner: scene.property.as_ref().map(|contract| {
+                let function = Symbol::new(&world.env, "owner");
+                let owner: Address =
+                    world
+                        .env
+                        .invoke_contract(contract, &function, ().into_val(&world.env));
+                text(&owner)
+            }),
         }
+    }
+
+    /// Whether the user got everything the terms promise.
+    fn fulfils(&self, scene: &Scene) -> bool {
+        let handed_over = scene.terms.new_owner.is_none() || self.owner == scene.terms.new_owner;
+        (scene.goods.is_none() || self.has_goods) && handed_over
     }
 
     fn losses_since(&self, before: &Self, world: &World, scene: &Scene) -> Vec<Loss> {
@@ -243,6 +266,13 @@ impl Holdings {
                     amount: now - then,
                 });
             }
+        }
+        let moved = self.owner != before.owner && self.owner != scene.terms.new_owner;
+        if let (Some(contract), Some(owner), true) = (&scene.property, &self.owner, moved) {
+            losses.push(Loss::Control {
+                contract: text(contract),
+                owner: owner.clone(),
+            });
         }
         losses
     }

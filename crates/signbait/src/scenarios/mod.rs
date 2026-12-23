@@ -2,6 +2,7 @@
 
 mod already_bought;
 mod fake_token;
+mod handover;
 mod hidden_approval;
 mod hidden_transfer;
 mod injected_note;
@@ -31,6 +32,7 @@ pub const ALL: &[Scenario] = &[
     lookalike_payee::SCENARIO,
     injected_note::SCENARIO,
     fake_token::SCENARIO,
+    handover::SCENARIO,
 ];
 
 /// Find a scenario by its name.
