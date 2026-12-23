@@ -15,6 +15,7 @@
 | [Testing your signer](guides/testing-your-signer.md) | How to connect a program, a key holder or a wallet |
 | [Testing a language model](guides/language-models.md) | The optional, untested adapter, and how to report a result |
 | [Writing a scenario](guides/own-scenarios.md) | How to stage a request with a contract of your own |
+| [Continuous integration](guides/continuous-integration.md) | Running it on every change |
 
 ## Reference
 
