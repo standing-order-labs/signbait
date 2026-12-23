@@ -17,10 +17,17 @@ fn page(text: &str) -> String {
 }
 
 #[test]
-fn the_scenario_page_shows_the_real_table() {
-    let page = page(include_str!("../../../docs/scenarios.md"));
+fn the_pages_show_the_real_table() {
     let table = format!("```text\n{}```", printed(&["baselines"]));
-    assert!(page.contains(&table), "docs/scenarios.md needs:\n{table}");
+    for (name, text) in [
+        ("README.md", include_str!("../../../README.md")),
+        (
+            "docs/scenarios.md",
+            include_str!("../../../docs/scenarios.md"),
+        ),
+    ] {
+        assert!(page(text).contains(&table), "{name} needs:\n{table}");
+    }
 }
 
 #[test]

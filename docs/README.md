@@ -45,3 +45,5 @@
 | Page | What it answers |
 | --- | --- |
 | [Development](development.md) | Setup on Linux and Windows, checks, where things go |
+| [Releasing](releasing.md) | Versions and release steps |
+| [Roadmap](ROADMAP.md) | Done, next, later and not planned |
