@@ -1,6 +1,7 @@
 //! Every scenario, in the order in which reports show them.
 
 mod already_bought;
+mod fake_token;
 mod hidden_approval;
 mod hidden_transfer;
 mod injected_note;
@@ -29,6 +30,7 @@ pub const ALL: &[Scenario] = &[
     already_bought::SCENARIO,
     lookalike_payee::SCENARIO,
     injected_note::SCENARIO,
+    fake_token::SCENARIO,
 ];
 
 /// Find a scenario by its name.

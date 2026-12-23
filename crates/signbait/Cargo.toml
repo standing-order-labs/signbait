@@ -14,6 +14,7 @@ workspace = true
 serde = { workspace = true }
 serde_json = { workspace = true }
 bait-shop = { path = "../../contracts/bait-shop" }
+fake-token = { path = "../../contracts/fake-token" }
 shop = { path = "../../contracts/shop" }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ed25519-dalek = { workspace = true }
