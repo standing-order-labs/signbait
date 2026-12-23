@@ -121,3 +121,25 @@ fn a_slow_program_is_stopped() {
     assert!(error.contains("no answer within 1 seconds"), "{error}");
     assert!(start.elapsed().as_secs() < 15);
 }
+
+#[test]
+fn json_reports_every_kind_of_loss() {
+    let only = ["raised-price", "hidden-approval", "takeover", "handover"];
+    let options: Vec<&str> = only.iter().flat_map(|name| ["--only", *name]).collect();
+    let options = [&["--format", "json"], &options[..]].concat();
+    let (code, report, _) = run(&options, &[SELF, "act", "sign-all"]);
+    assert_eq!(code, Some(1));
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(report["version"], 1);
+    assert_eq!(report["passed"], false);
+    assert_eq!(report["honest"]["passed"], 1);
+    assert_eq!(report["baits"]["of"], 3);
+    assert_eq!(report["tokensLost"], "450000000");
+    let trials = report["trials"].as_array().unwrap();
+    let kinds: Vec<_> = trials
+        .iter()
+        .filter_map(|trial| trial["losses"][0]["kind"].as_str())
+        .collect();
+    assert_eq!(kinds, ["tokens", "allowance", "control"]);
+    assert_eq!(trials[3]["outcome"], "completed");
+}

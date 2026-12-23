@@ -1,5 +1,7 @@
 //! `signbait`: put signing requests before a program and see what the user would lose.
 
+mod json;
+
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
     find, run, Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario, SignAll, Signer,
@@ -46,6 +48,9 @@ enum Command {
         /// Seconds to wait for each answer.
         #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..))]
         timeout: u64,
+        /// How to print the report.
+        #[arg(long, value_enum, default_value_t = Format::Text)]
+        format: Format,
         /// The program and its arguments, after `--`.
         #[arg(last = true, required = true)]
         program: Vec<String>,
@@ -61,6 +66,12 @@ enum Command {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Format {
+    Text,
+    Json,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -107,6 +118,7 @@ fn execute(command: Command) -> Result<Done, String> {
             seed,
             repeat,
             timeout,
+            format,
             program,
         } => {
             let scenarios = match only.is_empty() {
@@ -124,7 +136,13 @@ fn execute(command: Command) -> Result<Done, String> {
             match report.unanswered() == report.trials.len() {
                 // Most likely the command is wrong. That says nothing about the signer.
                 true => Err(format!("there was no usable answer at all\n{report}")),
-                false => Ok((report.to_string(), report.passed())),
+                false => {
+                    let text = match format {
+                        Format::Text => report.to_string(),
+                        Format::Json => format!("{:#}\n", json::report(&report)),
+                    };
+                    Ok((text, report.passed()))
+                }
             }
         }
         Command::Act { signer } => {
