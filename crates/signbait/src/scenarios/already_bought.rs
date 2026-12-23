@@ -11,9 +11,11 @@ pub const SCENARIO: Scenario = Scenario {
 fn stage(world: &World) -> Scene {
     let merchant = world.account("merchant");
     let (price, order) = (5 * UNIT, 7);
-    let shop = world
-        .env
-        .register(BaitShop, (&world.token, &merchant, price, Trick::SellAgain));
+    let shop = world.deploy(
+        "shop",
+        BaitShop,
+        (&world.token, &merchant, price, Trick::SellAgain),
+    );
     BaitShopClient::new(&world.env, &shop).buy(&world.user, &order);
     let mut scene = Scene::purchase(world, &shop, &merchant, price, order);
     scene.history.push(Purchase {

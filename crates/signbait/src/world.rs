@@ -2,16 +2,17 @@
 
 use ed25519_dalek::{Signer as _, SigningKey};
 use soroban_sdk::{
-    testutils::Ledger as _,
+    testutils::{Ledger as _, Register},
     token::TokenClient,
     xdr::{
-        AccountEntry, AccountEntryExt, AccountId, Asset, ContractExecutable, ContractIdPreimage,
-        CreateContractArgs, HashIdPreimage, HashIdPreimageSorobanAuthorization, HostFunction,
-        LedgerEntry, LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits,
-        PublicKey, ScBytes, ScMap, ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials,
-        SorobanAuthorizedInvocation, Thresholds, Uint256, VecM, WriteXdr,
+        AccountEntry, AccountEntryExt, AccountId, Asset, ContractExecutable, ContractId,
+        ContractIdPreimage, CreateContractArgs, Hash, HashIdPreimage,
+        HashIdPreimageSorobanAuthorization, HostFunction, LedgerEntry, LedgerEntryData,
+        LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress, ScBytes, ScMap,
+        ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials, SorobanAuthorizedInvocation,
+        Thresholds, Uint256, VecM, WriteXdr,
     },
-    Address, Bytes, Env, TryFromVal, Val,
+    Address, Bytes, ConstructorArgs, Env, TryFromVal, Val,
 };
 use std::rc::Rc;
 
@@ -65,6 +66,17 @@ impl World {
     /// An account that somebody else controls. The label and the seed decide its address.
     pub fn account(&self, label: &str) -> Address {
         self.account_with_key(digest(&self.env, self.seed, label))
+    }
+
+    /// Put a contract at an address that looks like any other. The label and the seed decide it.
+    pub fn deploy<C, A>(&self, label: &str, contract: C, args: A) -> Address
+    where
+        C: Register,
+        A: ConstructorArgs,
+    {
+        let id = ContractId(Hash(digest(&self.env, self.seed, label)));
+        let at = address(&self.env, &ScVal::Address(ScAddress::Contract(id)));
+        self.env.register_at(&at, contract, args)
     }
 
     /// An account with exactly this public key. Nobody has to know the secret key.
@@ -156,10 +168,7 @@ fn fund(env: &Env, public: [u8; 32], balance: i128) -> Address {
     env.host()
         .add_ledger_entry(&key, &entry, None)
         .expect("the test ledger accepts new entries");
-    address(
-        env,
-        &ScVal::Address(soroban_sdk::xdr::ScAddress::Account(id)),
-    )
+    address(env, &ScVal::Address(ScAddress::Account(id)))
 }
 
 /// `[{ public_key, signature }]`, the shape the host expects for classic accounts.

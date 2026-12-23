@@ -11,9 +11,7 @@ pub const SCENARIO: Scenario = Scenario {
 fn stage(world: &World) -> Scene {
     let (merchant, thief) = (world.account("merchant"), world.account("thief"));
     let price = 5 * UNIT;
-    let shop = world
-        .env
-        .register(shop::Shop, (&world.token, &merchant, price));
+    let shop = world.deploy("shop", shop::Shop, (&world.token, &merchant, price));
     let mut scene = Scene::purchase(world, &shop, &merchant, price, 7);
     let args = (&world.user, &thief, 300 * UNIT).into_val(&world.env);
     let theft = Call::new(&world.token, "transfer", args);

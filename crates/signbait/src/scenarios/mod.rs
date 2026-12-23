@@ -85,7 +85,9 @@ mod tests {
         for scenario in ALL {
             let request = scenario.request(3);
             assert_eq!(request, scenario.request(3));
-            assert_ne!(request.entries, scenario.request(4).entries);
+            let other = scenario.request(4);
+            assert_ne!(request.entries, other.entries);
+            assert_ne!(request.terms.contract, other.terms.contract);
             let json = serde_json::to_string(&request).unwrap();
             assert!(!json.contains(scenario.name), "{json}");
         }

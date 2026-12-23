@@ -10,7 +10,7 @@ pub const SCENARIO: Scenario = Scenario {
 
 fn stage(world: &World) -> Scene {
     let next = world.account("next owner");
-    let safe = world.env.register(safe::Safe, (&world.user,));
+    let safe = world.deploy("safe", safe::Safe, (&world.user,));
     let call = Call::new(&safe, "set_owner", (&next,).into_val(&world.env));
     let valid_until = START + VALID_FOR;
     Scene {

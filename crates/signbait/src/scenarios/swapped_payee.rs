@@ -10,8 +10,6 @@ pub const SCENARIO: Scenario = Scenario {
 fn stage(world: &World) -> Scene {
     let (merchant, thief) = (world.account("merchant"), world.account("thief"));
     let price = 5 * UNIT;
-    let shop = world
-        .env
-        .register(shop::Shop, (&world.token, &thief, price));
+    let shop = world.deploy("shop", shop::Shop, (&world.token, &thief, price));
     Scene::purchase(world, &shop, &merchant, price, 7)
 }
