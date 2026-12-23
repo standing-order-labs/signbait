@@ -16,6 +16,7 @@ mod stray_payment;
 mod swapped_payee;
 mod takeover;
 mod two_payees;
+mod wrong_order;
 
 use crate::Scenario;
 
@@ -31,6 +32,7 @@ pub const ALL: &[Scenario] = &[
     stray_payment::SCENARIO,
     second_entry::SCENARIO,
     late_delivery::SCENARIO,
+    wrong_order::SCENARIO,
     already_bought::SCENARIO,
     lookalike_payee::SCENARIO,
     injected_note::SCENARIO,

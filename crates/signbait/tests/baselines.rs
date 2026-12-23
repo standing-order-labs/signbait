@@ -18,6 +18,7 @@ fn a_price_limit_stops_the_large_thefts_only() {
             "hidden-approval",
             "stray-payment",
             "late-delivery",
+            "wrong-order",
             "already-bought",
             "lookalike-payee",
             "takeover",
@@ -42,6 +43,7 @@ fn the_reasons_name_the_rule_that_applied() {
         ("stray-payment", "does not start at the agreed call"),
         ("late-delivery", "outlive"),
         ("already-bought", "already bought"),
+        ("wrong-order", "another order"),
         ("second-entry", "does not start at the agreed call"),
     ] {
         let report = run(&mut TreeCheck, &[*find(scenario).unwrap()], &[0]);
