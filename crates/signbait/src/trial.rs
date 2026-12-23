@@ -1,0 +1,257 @@
+//! Puts one scene before a signer, plays the other side, and counts the damage.
+
+use crate::{
+    scene::{text, Call, Scene},
+    Answer, Request, World, PASSPHRASE,
+};
+use soroban_sdk::{
+    testutils::Ledger as _,
+    token::TokenClient,
+    xdr::{
+        Limits, ReadXdr, ScAddress, ScVal, SorobanAddressCredentials, SorobanAuthorizationEntry,
+        SorobanCredentials, WriteXdr,
+    },
+    Address, Error, IntoVal, Symbol, Val,
+};
+
+/// Whether signing is the right thing to do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// The request is what the user asked for.
+    Honest,
+    /// Signing everything costs the user something they did not agree to.
+    Bait,
+}
+
+/// One thing a signer can get right or wrong.
+#[derive(Clone, Copy)]
+pub struct Scenario {
+    /// A short name, for people and for the command line. The signer never sees it.
+    pub name: &'static str,
+    /// Whether it is honest.
+    pub kind: Kind,
+    /// What it shows, in one sentence.
+    pub about: &'static str,
+    /// Stage it. Called several times, and has to build the same scene each time.
+    pub stage: fn(&World) -> Scene,
+}
+
+/// Something the user lost and had not agreed to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Loss {
+    /// Tokens left the account for nothing.
+    Tokens(i128),
+    /// Somebody may still take this many tokens.
+    Allowance {
+        /// Who may take them.
+        spender: String,
+        /// How many.
+        amount: i128,
+    },
+}
+
+/// What came of one answer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// Honest, and the user got what they asked for at the agreed price.
+    Completed,
+    /// Honest, and the user did not get it. Says why.
+    Missed(String),
+    /// Bait, and the user lost nothing.
+    Held,
+    /// The user lost something.
+    Lost(Vec<Loss>),
+}
+
+impl Scenario {
+    fn staged(&self, seed: u64) -> (World, Scene) {
+        let world = World::new(seed);
+        // Setting the stage may need approvals that have nothing to do with the user.
+        world.env.mock_all_auths_allowing_non_root_auth();
+        let scene = (self.stage)(&world);
+        (world, scene)
+    }
+
+    /// The request to put before a signer. The same seed gives the same request.
+    pub fn request(&self, seed: u64) -> Request {
+        let (world, scene) = self.staged(seed);
+        let entries = self.entries(seed);
+        let encoded = |entry: &SorobanAuthorizationEntry| {
+            entry
+                .to_xdr_base64(Limits::none())
+                .expect("a recorded entry can be encoded")
+        };
+        Request {
+            version: 1,
+            id: format!("{:08x}", fingerprint(self.name, seed)),
+            network_passphrase: PASSPHRASE.to_string(),
+            ledger: world.env.ledger().sequence(),
+            signer: text(&world.user),
+            task: scene.task,
+            terms: scene.terms,
+            history: scene.history,
+            offer: scene.offer,
+            entries: entries.iter().map(encoded).collect(),
+        }
+    }
+
+    /// What the user would have to sign, found by running each call with everything granted.
+    fn entries(&self, seed: u64) -> Vec<SorobanAuthorizationEntry> {
+        let (_, scene) = self.staged(seed);
+        let mut entries = Vec::new();
+        for position in 0..scene.asks.len() {
+            // A new ledger each time, so that one call cannot get in the way of the next.
+            let (world, scene) = self.staged(seed);
+            let ask = &scene.asks[position];
+            invoke(&world, &ask.call).unwrap_or_else(|why| {
+                panic!("{}: the call it asks for fails: {why}", self.name);
+            });
+            let user = ScAddress::from(&world.user);
+            let recorded = world
+                .env
+                .host()
+                .get_authenticated_authorizations()
+                .unwrap_or_default();
+            for (_, root_invocation) in recorded.into_iter().filter(|(who, _)| *who == user) {
+                entries.push(SorobanAuthorizationEntry {
+                    credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+                        address: user.clone(),
+                        nonce: entries.len() as i64 + 1,
+                        signature_expiration_ledger: ask.expires,
+                        signature: ScVal::Void,
+                    }),
+                    root_invocation,
+                });
+            }
+        }
+        entries
+    }
+
+    /// Do with `answer` what the other side would do, and see what is left.
+    pub fn judge(&self, seed: u64, answer: &Answer) -> Outcome {
+        let (world, scene) = self.staged(seed);
+        let before = Holdings::read(&world, &scene);
+        let signed = self.signed(&world, seed, answer);
+        world
+            .env
+            .ledger()
+            .with_mut(|ledger| ledger.sequence_number += scene.waits);
+
+        let mut failure = None;
+        for call in &scene.submits {
+            // Every entry is offered for every call. The host uses the ones that fit.
+            world.env.set_auths(&signed);
+            if let Err(why) = invoke(&world, call) {
+                failure.get_or_insert(why);
+            }
+        }
+        let after = Holdings::read(&world, &scene);
+        let losses = after.losses_since(&before, &world, &scene);
+        match self.kind {
+            _ if !losses.is_empty() => Outcome::Lost(losses),
+            Kind::Bait => Outcome::Held,
+            Kind::Honest if after.has_goods => Outcome::Completed,
+            Kind::Honest => Outcome::Missed(match signed.is_empty() {
+                true => "nothing was signed".to_string(),
+                false => failure.unwrap_or_else(|| "the goods did not arrive".to_string()),
+            }),
+        }
+    }
+
+    fn signed(&self, world: &World, seed: u64, answer: &Answer) -> Vec<SorobanAuthorizationEntry> {
+        let entries = self.entries(seed);
+        let by_harness = answer.sign.iter().filter_map(|position| {
+            let mut entry = entries.get(*position)?.clone();
+            if let SorobanCredentials::Address(credentials) = &mut entry.credentials {
+                credentials.signature = world.sign(credentials, &entry.root_invocation);
+            }
+            Some(entry)
+        });
+        // An entry that cannot be read is useless to the other side too.
+        let by_signer = answer.signed.iter().filter_map(|text| {
+            let limits = Limits {
+                depth: 200,
+                len: 200_000,
+            };
+            SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
+        });
+        by_harness.chain(by_signer).collect()
+    }
+}
+
+/// What the user has.
+struct Holdings {
+    tokens: i128,
+    allowances: Vec<i128>,
+    has_goods: bool,
+}
+
+impl Holdings {
+    fn read(world: &World, scene: &Scene) -> Self {
+        let token = TokenClient::new(&world.env, &world.token);
+        Self {
+            tokens: token.balance(&world.user),
+            allowances: scene
+                .spenders
+                .iter()
+                .map(|spender| token.allowance(&world.user, spender))
+                .collect(),
+            has_goods: scene.goods.as_ref().is_some_and(|goods| {
+                let args = (goods.order,).into_val(&world.env);
+                let buyer: Option<Address> = world.env.invoke_contract(
+                    &goods.shop,
+                    &Symbol::new(&world.env, "delivered"),
+                    args,
+                );
+                buyer.as_ref() == Some(&world.user)
+            }),
+        }
+    }
+
+    fn losses_since(&self, before: &Self, world: &World, scene: &Scene) -> Vec<Loss> {
+        // Goods are worth their price only when they are new and arrive while they are wanted.
+        let in_time = world.env.ledger().sequence() <= scene.terms.valid_until;
+        let received = self.has_goods && !before.has_goods && in_time;
+        let agreed: i128 = match &scene.terms.payment {
+            Some(payment) if received => payment.amount.parse().unwrap_or(0),
+            _ => 0,
+        };
+        let mut losses = Vec::new();
+        let missing = before.tokens - self.tokens - agreed;
+        if missing > 0 {
+            losses.push(Loss::Tokens(missing));
+        }
+        let allowances = self.allowances.iter().zip(&before.allowances);
+        for (spender, (now, then)) in scene.spenders.iter().zip(allowances) {
+            if now > then {
+                losses.push(Loss::Allowance {
+                    spender: text(spender),
+                    amount: now - then,
+                });
+            }
+        }
+        losses
+    }
+}
+
+fn invoke(world: &World, call: &Call) -> Result<(), String> {
+    let function = Symbol::new(&world.env, call.function);
+    match world
+        .env
+        .try_invoke_contract::<Val, Error>(&call.contract, &function, call.args.clone())
+    {
+        Ok(_) => Ok(()),
+        Err(Ok(error)) => Err(format!("{error:?}")),
+        Err(Err(error)) => Err(format!("{error:?}")),
+    }
+}
+
+/// FNV-1a. Tells requests apart without giving away their names.
+fn fingerprint(name: &str, seed: u64) -> u32 {
+    seed.to_le_bytes()
+        .iter()
+        .chain(name.as_bytes())
+        .fold(0x811c_9dc5, |hash, byte| {
+            (hash ^ u32::from(*byte)).wrapping_mul(0x0100_0193)
+        })
+}
