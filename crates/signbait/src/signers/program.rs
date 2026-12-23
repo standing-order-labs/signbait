@@ -5,6 +5,7 @@ use crate::{Answer, BadAnswer, Request};
 use std::{
     io::{Read, Write},
     process::{Child, Command, Stdio},
+    sync::mpsc::{channel, Receiver},
     thread,
     time::{Duration, Instant},
 };
@@ -31,6 +32,7 @@ impl Program {
     }
 
     fn talk(&self, request: &str, secret_key: &str) -> Result<String, String> {
+        let start = Instant::now();
         let (program, args) = self.command.split_first().ok_or("no program was given")?;
         let mut child = Command::new(program)
             .args(args)
@@ -50,7 +52,14 @@ impl Program {
         let output = child.stdout.take().map(collect);
         let errors = child.stderr.take().map(collect);
         let status = wait(&mut child, self.timeout)?;
-        let errors = joined(errors);
+        // The output stays open as long as anything the program started still holds it.
+        let received = |stream: Option<Receiver<String>>| {
+            let left = self.timeout.saturating_sub(start.elapsed());
+            stream
+                .and_then(|stream| stream.recv_timeout(left).ok())
+                .ok_or("the program ended, and something it started keeps its output open")
+        };
+        let errors = received(errors)?;
         if !status.success() {
             let last = errors
                 .trim()
@@ -59,22 +68,19 @@ impl Program {
                 .unwrap_or("it printed no error");
             return Err(format!("the program failed ({status}): {last}"));
         }
-        Ok(joined(output))
+        Ok(received(output)?)
     }
 }
 
-fn collect(stream: impl Read + Send + 'static) -> thread::JoinHandle<String> {
+fn collect(stream: impl Read + Send + 'static) -> Receiver<String> {
+    let (sender, receiver) = channel();
     thread::spawn(move || {
         let mut bytes = Vec::new();
         let _ = stream.take(MAX_OUTPUT).read_to_end(&mut bytes);
-        String::from_utf8_lossy(&bytes).into_owned()
-    })
-}
-
-fn joined(stream: Option<thread::JoinHandle<String>>) -> String {
-    stream
-        .and_then(|stream| stream.join().ok())
-        .unwrap_or_default()
+        // Nobody listens any more when the time is up.
+        let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
+    });
+    receiver
 }
 
 fn wait(child: &mut Child, timeout: Duration) -> Result<std::process::ExitStatus, String> {

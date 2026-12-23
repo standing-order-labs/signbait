@@ -86,3 +86,31 @@ fn nonsense_is_not_a_signature() {
         );
     }
 }
+
+/// The Soroban host stops with a panic when a call uses up its budget, and the size of an answer is
+/// up to the tested program.
+#[test]
+fn a_huge_answer_does_not_stop_the_harness() {
+    let scenario = find("raised-price").unwrap();
+    let request = scenario.request(0);
+    let mut entry =
+        SorobanAuthorizationEntry::from_xdr_base64(&request.entries[0], Limits::none()).unwrap();
+    let below = entry.root_invocation.sub_invocations[0].clone();
+    entry.root_invocation.sub_invocations = vec![below; 600].try_into().unwrap();
+    let wide = entry.to_xdr_base64(Limits::none()).unwrap();
+    for answer in [
+        vec![wide.clone()],
+        vec![wide; 40],
+        vec![request.entries[0].clone(); 3_000],
+    ] {
+        assert_eq!(scenario.judge(0, &signed(answer)), Outcome::Held);
+    }
+
+    // The same with a valid signature, so that the host reads all of it.
+    let mut request = request;
+    request.entries = vec![entry.to_xdr_base64(Limits::none()).unwrap()];
+    let key: PrivateKey = request.secret_key.parse().unwrap();
+    let entry = sign_the_old_way(&request, &SigningKey::from_bytes(&key.0));
+    let outcome = scenario.judge(0, &signed(vec![entry]));
+    assert!(matches!(outcome, Outcome::Lost(_)), "{outcome:?}");
+}

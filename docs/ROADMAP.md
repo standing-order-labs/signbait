@@ -1,0 +1,50 @@
+# Roadmap
+
+Four milestones. An open item links to an issue once there is one. Until then it says "idea", which
+means that nobody has promised it.
+
+## 1. A first set of requests (done, unreleased)
+
+- Nineteen scenarios, four of them honest, judged by a local ledger with real signatures.
+- Signers in any language, through standard input and output.
+- Text, JSON and Markdown reports, and four built-in signers to compare with.
+- Examples in JavaScript, a scenario with a contract of its own, and a testnet demo.
+- An adapter for a Claude model, untested with a real one.
+
+## 2. More kinds of entry (next)
+
+- Entries that create a contract in the user's name (idea).
+- Entries with delegated signers, from CAP-71 (idea).
+- Requests with the older credentials, for signers that still meet them (idea).
+- A user whose account is a contract with a spending limit (idea).
+
+## 3. Longer stories
+
+- Several requests in one ledger, so that a harmless first deal can prepare a bad second one (idea).
+- Losses in tokens other than XLM (idea).
+- Subscriptions and other deals than a purchase and a handover (idea).
+- Signing whole transactions and not only entries (idea).
+
+## 4. Everyday use
+
+- Several requests at the same time, for slow signers (idea).
+- An adapter for signers behind HTTP (idea).
+- A ready-made GitHub Actions step (idea).
+- A first measured result for a real model, with the raw report (idea). It costs money, so it needs
+  somebody who pays for the requests.
+
+## Not planned
+
+- **A ranking of models or products.** There is no single score, for the reasons in
+  [decision 4](adr/0004-honest-requests-count.md).
+- **Anything that reaches mainnet or a live service.** See
+  [decision 7](adr/0007-baits-stay-off-the-network.md).
+- **A guard for production.** `tree-check` is a yardstick. The [README](../README.md#related-work) names
+  projects that build guards.
+- **A collection of attacks on named projects.** Faults in real products are reported to their owners.
+
+## If the maintainer is not available
+
+[GOVERNANCE.md](../GOVERNANCE.md#if-the-maintainer-is-unavailable) says what happens. The project is
+built so that it can be carried on: no hosted service, no private infrastructure, and every step of a
+release is written down.
