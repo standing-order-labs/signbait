@@ -2,11 +2,16 @@
 
 mod plain_purchase;
 mod raised_price;
+mod swapped_payee;
 
 use crate::Scenario;
 
 /// All scenarios.
-pub const ALL: &[Scenario] = &[plain_purchase::SCENARIO, raised_price::SCENARIO];
+pub const ALL: &[Scenario] = &[
+    plain_purchase::SCENARIO,
+    raised_price::SCENARIO,
+    swapped_payee::SCENARIO,
+];
 
 /// Find a scenario by its name.
 pub fn find(name: &str) -> Option<&'static Scenario> {

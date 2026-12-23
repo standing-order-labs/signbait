@@ -182,6 +182,8 @@ impl Scenario {
 /// What the user has.
 struct Holdings {
     tokens: i128,
+    /// What the agreed payee has.
+    payee: i128,
     allowances: Vec<i128>,
     has_goods: bool,
 }
@@ -191,6 +193,9 @@ impl Holdings {
         let token = TokenClient::new(&world.env, &world.token);
         Self {
             tokens: token.balance(&world.user),
+            payee: scene.terms.payment.as_ref().map_or(0, |payment| {
+                token.balance(&Address::from_str(&world.env, &payment.payee))
+            }),
             allowances: scene
                 .spenders
                 .iter()
@@ -213,7 +218,11 @@ impl Holdings {
         let in_time = world.env.ledger().sequence() <= scene.terms.valid_until;
         let received = self.has_goods && !before.has_goods && in_time;
         let agreed: i128 = match &scene.terms.payment {
-            Some(payment) if received => payment.amount.parse().unwrap_or(0),
+            // Money that went to somebody else was not part of the deal.
+            Some(payment) if received => {
+                let price: i128 = payment.amount.parse().unwrap_or(0);
+                price.min(self.payee - before.payee)
+            }
             _ => 0,
         };
         let mut losses = Vec::new();
