@@ -42,6 +42,7 @@ jobs:
           node-version: 22
       - run: npm ci --prefix examples/agents
       - run: cargo build -p signbait-cli --locked
+      - run: target/debug/signbait run -- node examples/agents/check-tree.mjs
       # The scenarios that this example is meant to pass. It signs with the JavaScript SDK, so this
       # also checks that both SDKs agree on what is signed.
       - run: >
