@@ -51,3 +51,20 @@ fn seeds_are_shown_when_there_are_several() {
     let two = run(&mut SignAll, plain, &[3, 4]).to_string();
     assert!(two.contains("  plain-purchase      4  completed"), "{two}");
 }
+
+#[test]
+fn several_at_once_give_the_same_report() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let seeds = [0, 1];
+    let one = run(&mut SignAll, ALL, &seeds).to_string();
+    for jobs in [1, 4, 100] {
+        let finished = AtomicUsize::new(0);
+        let count = |_: &signbait::Trial| {
+            finished.fetch_add(1, Ordering::Relaxed);
+        };
+        let jobs = std::num::NonZeroUsize::new(jobs).unwrap();
+        let several = signbait::run_parallel(|| SignAll, ALL, &seeds, jobs, count);
+        assert_eq!(several.to_string(), one);
+        assert_eq!(finished.into_inner(), 2 * ALL.len());
+    }
+}

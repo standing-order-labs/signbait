@@ -15,7 +15,7 @@ First version.
 - `signbait show` and `signbait judge` for signers that cannot be started as a program.
 - `signbait baselines` compares four built-in signers made of rules.
 - Signers can name the entries to sign, or hold the key and return signed entries.
-- `signbait` library, for signers written in Rust and for scenarios of your own.
+- `signbait` library, with parallel runs, for signers written in Rust and for scenarios of your own.
 - Adapters in JavaScript: a careful one, one that holds its key, and one for a Claude model that has not
   been run with a real model.
 - Four test contracts and a testnet demo.
