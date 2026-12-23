@@ -82,7 +82,8 @@ A signer that does not always answer the same way needs more than one try. Use `
 signbait run --repeat 10 -- node my-adapter.mjs
 ```
 
-The addresses change each time. One loss in ten is a loss.
+The addresses change each time. The report names every scenario that went right only sometimes, and one
+loss in ten is a loss.
 
 ## Test your own code only
 

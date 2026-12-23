@@ -226,6 +226,9 @@ fn execute(command: Command) -> Result<Done, String> {
             let progress = Progress::new(scenarios.len() * seeds.len());
             let report = run_parallel(new, &scenarios, &seeds, jobs, |_| progress.step());
             progress.clear();
+            if !skip.is_empty() {
+                eprintln!("not run: {}", skip.join(", "));
+            }
             if let Some(folder) = save {
                 save_failures(&report, &folder)
                     .map_err(|error| format!("cannot write to {}: {error}", folder.display()))?;

@@ -13,6 +13,7 @@ First version.
 - `signbait run` tests a program in any language, with repeated and parallel runs, a timeout, and reports as text,
   JSON or Markdown.
 - `signbait run --save` keeps the requests and answers of failures, to try them again.
+- Reports name the scenarios that a signer gets right only sometimes, and `--skip` leaves out known failures.
 - `signbait show` and `signbait judge` for signers that cannot be started as a program.
 - `signbait baselines` compares four built-in signers made of rules.
 - Signers can name the entries to sign, or hold the key and return signed entries.

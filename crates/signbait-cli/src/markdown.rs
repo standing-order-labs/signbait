@@ -12,6 +12,9 @@ pub fn report(report: &Report) -> String {
         units(report.tokens_lost()),
     );
     out.extend(report.trials.iter().map(row));
+    for (name, passed, total) in report.mixed() {
+        out += &format!("\nNot consistent: {name} went right {passed} of {total} times.\n");
+    }
     out
 }
 

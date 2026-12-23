@@ -18,6 +18,9 @@ pub fn report(report: &Report) -> Value {
         "honest": score(Kind::Honest),
         "baits": score(Kind::Bait),
         "unanswered": report.unanswered(),
+        "mixed": report.mixed().iter().map(|(scenario, passed, total)| {
+            json!({ "scenario": scenario, "passed": passed, "total": total })
+        }).collect::<Vec<_>>(),
         "tokensLost": report.tokens_lost().to_string(),
         "trials": report.trials.iter().map(trial).collect::<Vec<_>>(),
     })

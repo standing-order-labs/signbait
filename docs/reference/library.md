@@ -18,7 +18,7 @@ signbait = { git = "https://github.com/standing-order-labs/signbait", rev = "COM
 | `Answer`, `BadAnswer` | What it gives back, or why that cannot be used |
 | `run` | Puts scenarios before a signer, once for each seed |
 | `run_parallel` | The same with several requests at a time, for slow signers |
-| `Report`, `Trial` | The results, with `score`, `tokens_lost`, `unanswered` and `passed` |
+| `Report`, `Trial` | The results, with `score`, `tokens_lost`, `unanswered`, `mixed` and `passed` |
 | `ALL`, `find` | The built-in scenarios |
 | `SignAll`, `RefuseAll`, `PriceCheck`, `TreeCheck` | The built-in signers. They follow rules, and no AI is involved |
 

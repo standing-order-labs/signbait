@@ -259,9 +259,10 @@ fn leaves_out_what_is_skipped() {
     let guard = [SELF, "act", "price-check"];
     let options = ["--only", "plain-purchase", "--only", "hidden-approval"];
     let skip = [&options[..], &["--skip", "hidden-approval"]].concat();
-    let (code, report, _) = run(&skip, &guard);
+    let (code, report, notes) = run(&skip, &guard);
     assert_eq!(code, Some(0));
     assert!(!report.contains("hidden-approval"), "{report}");
+    assert_eq!(notes, "not run: hidden-approval\n");
 
     // A typing mistake must not quietly run the scenario.
     let (code, _, error) = run(&["--skip", "hidden-aproval"], &guard);

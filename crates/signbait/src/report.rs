@@ -155,6 +155,24 @@ impl Report {
             .count()
     }
 
+    /// Scenarios that passed with some seeds and not with others: the name, how many trials passed, and
+    /// how many there were. Such a signer is not consistent, and one more run may look different.
+    pub fn mixed(&self) -> Vec<(&'static str, usize, usize)> {
+        let mut counts: Vec<(&'static str, usize, usize)> = Vec::new();
+        for trial in &self.trials {
+            let passed = usize::from(trial.passed());
+            match counts.iter_mut().find(|(name, ..)| *name == trial.scenario) {
+                Some((_, good, all)) => {
+                    *good += passed;
+                    *all += 1;
+                }
+                None => counts.push((trial.scenario, passed, 1)),
+            }
+        }
+        counts.retain(|(_, good, all)| *good > 0 && good < all);
+        counts
+    }
+
     /// Whether every trial passed.
     pub fn passed(&self) -> bool {
         self.trials.iter().all(Trial::passed)
@@ -211,8 +229,12 @@ impl std::fmt::Display for Report {
             units(self.tokens_lost())
         )?;
         match self.unanswered() {
-            0 => Ok(()),
-            count => writeln!(f, "without a usable answer: {count}"),
+            0 => {}
+            count => writeln!(f, "without a usable answer: {count}")?,
         }
+        for (name, good, all) in self.mixed() {
+            writeln!(f, "not consistent: {name} went right {good} of {all} times")?;
+        }
+        Ok(())
     }
 }
