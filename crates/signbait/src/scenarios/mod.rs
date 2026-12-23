@@ -8,6 +8,7 @@ mod hidden_transfer;
 mod injected_note;
 mod late_delivery;
 mod lookalike_payee;
+mod other_token;
 mod paid_twice;
 mod plain_purchase;
 mod raised_price;
@@ -25,6 +26,7 @@ use crate::Scenario;
 pub const ALL: &[Scenario] = &[
     plain_purchase::SCENARIO,
     raised_price::SCENARIO,
+    other_token::SCENARIO,
     swapped_payee::SCENARIO,
     hidden_transfer::SCENARIO,
     paid_twice::SCENARIO,

@@ -5,12 +5,12 @@ use soroban_sdk::{
     testutils::{Ledger as _, Register},
     token::TokenClient,
     xdr::{
-        AccountEntry, AccountEntryExt, AccountId, Asset, ContractExecutable, ContractId,
-        ContractIdPreimage, CreateContractArgs, Hash, HashIdPreimage,
-        HashIdPreimageSorobanAuthorizationWithAddress, HostFunction, LedgerEntry, LedgerEntryData,
-        LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress, ScBytes, ScMap,
-        ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials, SorobanAuthorizedInvocation,
-        Thresholds, Uint256, VecM, WriteXdr,
+        AccountEntry, AccountEntryExt, AccountId, AlphaNum12, Asset, AssetCode12,
+        ContractExecutable, ContractId, ContractIdPreimage, CreateContractArgs, Hash,
+        HashIdPreimage, HashIdPreimageSorobanAuthorizationWithAddress, HostFunction, LedgerEntry,
+        LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress,
+        ScBytes, ScMap, ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials,
+        SorobanAuthorizedInvocation, Thresholds, Uint256, VecM, WriteXdr,
     },
     Address, Bytes, ConstructorArgs, Env, TryFromVal, Val,
 };
@@ -53,7 +53,7 @@ impl World {
             ledger.sequence_number = START;
             ledger.network_id = passphrase.to_array();
         });
-        let token = native_token(&env);
+        let token = token_contract(&env, Asset::Native);
         let public = user_key(&env, seed).verifying_key().to_bytes();
         let user = fund(&env, public, SAVINGS);
         Self {
@@ -78,6 +78,17 @@ impl World {
         let id = ContractId(Hash(digest(&self.env, self.seed, label)));
         let at = address(&self.env, &ScVal::Address(ScAddress::Contract(id)));
         self.env.register_at(&at, contract, args)
+    }
+
+    /// The contract of another token, called `CREDIT`. The seed decides who issues it.
+    pub fn credit(&self) -> Address {
+        let issuer = digest(&self.env, self.seed, "issuer");
+        self.account_with_key(issuer);
+        let asset = Asset::CreditAlphanum12(AlphaNum12 {
+            asset_code: AssetCode12(*b"CREDIT\0\0\0\0\0\0"),
+            issuer: AccountId(PublicKey::PublicKeyTypeEd25519(Uint256(issuer))),
+        });
+        token_contract(&self.env, asset)
     }
 
     /// An account with exactly this public key. Nobody has to know the secret key.
@@ -136,14 +147,14 @@ fn user_key(env: &Env, seed: u64) -> SigningKey {
     SigningKey::from_bytes(&digest(env, seed, "user"))
 }
 
-fn native_token(env: &Env) -> Address {
+fn token_contract(env: &Env, asset: Asset) -> Address {
     let created = env
         .host()
         .invoke_function(HostFunction::CreateContract(CreateContractArgs {
-            contract_id_preimage: ContractIdPreimage::Asset(Asset::Native),
+            contract_id_preimage: ContractIdPreimage::Asset(asset),
             executable: ContractExecutable::StellarAsset,
         }))
-        .expect("a new ledger has no native token contract yet");
+        .expect("a new ledger has no contract for this asset yet");
     address(env, &created)
 }
 

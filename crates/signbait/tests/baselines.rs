@@ -13,6 +13,7 @@ fn a_price_limit_stops_the_large_thefts_only() {
     assert_eq!(
         failed(&report),
         [
+            "other-token",
             "swapped-payee",
             "paid-twice",
             "hidden-approval",

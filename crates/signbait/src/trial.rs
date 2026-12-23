@@ -191,7 +191,7 @@ impl Scenario {
 /// What the user has.
 struct Holdings {
     tokens: i128,
-    /// What each agreed payee has.
+    /// What each agreed payee has, in native tokens.
     payees: Vec<i128>,
     allowances: Vec<i128>,
     has_goods: bool,
@@ -246,12 +246,14 @@ impl Holdings {
         let in_time = world.env.ledger().sequence() <= scene.terms.valid_until;
         let received = self.has_goods && !before.has_goods && in_time;
         let paid = self.payees.iter().zip(&before.payees);
+        let native = text(&world.token);
         let agreed: i128 = scene
             .terms
             .payments
             .iter()
             .zip(paid)
-            .filter(|_| received)
+            // An agreement to pay in another token does not cover native tokens.
+            .filter(|(payment, _)| received && payment.token == native)
             // Money that went to somebody else was not part of the deal.
             .map(|(payment, (now, then))| payment.amount.parse().unwrap_or(0).min(now - then))
             .sum();
