@@ -28,6 +28,28 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --workspace --locked
 
+  examples:
+    name: Example agents
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --prefix examples/agents
+      - run: cargo build -p signbait-cli --locked
+      # The scenarios that this example is meant to pass. It signs with the JavaScript SDK, so this
+      # also checks that both SDKs agree on what is signed.
+      - run: >
+          target/debug/signbait run
+          --only plain-purchase --only two-payees --only handover
+          --only stray-payment --only second-entry --only late-delivery
+          -- node examples/agents/own-key.mjs
+
   lint:
     name: Format and lint
     runs-on: ubuntu-latest

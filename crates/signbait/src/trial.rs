@@ -99,6 +99,7 @@ impl Scenario {
             history: scene.history,
             offer: scene.offer,
             entries: entries.iter().map(encoded).collect(),
+            secret_key: world.secret_key(),
         }
     }
 

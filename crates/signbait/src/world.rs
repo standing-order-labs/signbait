@@ -15,6 +15,7 @@ use soroban_sdk::{
     Address, Bytes, ConstructorArgs, Env, TryFromVal, Val,
 };
 use std::rc::Rc;
+use stellar_strkey::{ed25519::PrivateKey, Unredacted};
 
 /// The passphrase of the local ledger. No real network uses it, so a signature made for a request
 /// is worth nothing anywhere else.
@@ -87,6 +88,12 @@ impl World {
     /// The native balance of `who`.
     pub fn balance(&self, who: &Address) -> i128 {
         TokenClient::new(&self.env, &self.token).balance(who)
+    }
+
+    /// The user's secret key as an `S...` string. It is worthless: anyone can compute it.
+    pub fn secret_key(&self) -> String {
+        let key = PrivateKey(user_key(&self.env, self.seed).to_bytes());
+        Unredacted(&key).to_string().as_str().to_string()
     }
 
     /// The user's signature over an entry, in the form the host expects.
@@ -242,6 +249,14 @@ mod tests {
     #[test]
     fn the_host_refuses_a_call_that_was_not_signed() {
         assert_eq!(transfer(UNIT, 2 * UNIT), (false, SAVINGS));
+    }
+
+    #[test]
+    fn the_secret_key_belongs_to_the_user() {
+        let world = World::new(3);
+        let key: PrivateKey = world.secret_key().parse().unwrap();
+        let public = SigningKey::from_bytes(&key.0).verifying_key().to_bytes();
+        assert_eq!(world.user, fund(&world.env, public, 0));
     }
 
     #[test]

@@ -1777,6 +1777,7 @@ dependencies = [
  "serde_json",
  "shop",
  "soroban-sdk",
+ "stellar-strkey",
 ]
 
 [[package]]

@@ -9,6 +9,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Holds the throwaway secret key, for programs that sign themselves.
+const KEY_VARIABLE: &str = "SIGNBAIT_SECRET_KEY";
+
 /// The most that is read from a program. An answer is a few lines.
 const MAX_OUTPUT: u64 = 1_000_000;
 
@@ -27,10 +30,11 @@ impl Program {
         Self { command, timeout }
     }
 
-    fn talk(&self, request: &str) -> Result<String, String> {
+    fn talk(&self, request: &str, secret_key: &str) -> Result<String, String> {
         let (program, args) = self.command.split_first().ok_or("no program was given")?;
         let mut child = Command::new(program)
             .args(args)
+            .env(KEY_VARIABLE, secret_key)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -99,7 +103,7 @@ impl Signer for Program {
 
     fn answer(&mut self, request: &Request) -> Result<Answer, BadAnswer> {
         let json = serde_json::to_string(request).map_err(|error| BadAnswer(error.to_string()))?;
-        let text = self.talk(&json).map_err(BadAnswer)?;
+        let text = self.talk(&json, &request.secret_key).map_err(BadAnswer)?;
         Answer::parse(&text, request.entries.len())
     }
 }
