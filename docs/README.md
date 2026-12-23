@@ -8,6 +8,12 @@
 | [Scenarios](scenarios.md) | What each request stages, and the mistake it finds |
 | [Getting started](getting-started.md) | How to run it against a program in a few minutes |
 
+## Guides
+
+| Page | What it answers |
+| --- | --- |
+| [Testing your signer](guides/testing-your-signer.md) | How to connect a program, a key holder or a wallet |
+
 ## Reference
 
 | Page | What it answers |
