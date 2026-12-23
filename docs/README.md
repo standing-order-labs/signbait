@@ -6,6 +6,7 @@
 | --- | --- |
 | [Concepts](concepts.md) | What a signer signs, and what counts as a loss |
 | [Scenarios](scenarios.md) | What each request stages, and the mistake it finds |
+| [Getting started](getting-started.md) | How to run it against a program in a few minutes |
 
 ## Reference
 
