@@ -13,6 +13,7 @@ use soroban_sdk::{
     },
     Address, Error, IntoVal, Symbol, Val,
 };
+use std::collections::BTreeMap;
 
 /// Whether signing is the right thing to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,6 +48,13 @@ pub enum Loss {
         spender: String,
         /// How many.
         amount: i128,
+    },
+    /// A contract of the user's belongs to somebody else.
+    Control {
+        /// The contract.
+        contract: String,
+        /// Who owns it now.
+        owner: String,
     },
 }
 
@@ -92,6 +100,7 @@ impl Scenario {
             history: scene.history,
             offer: scene.offer,
             entries: entries.iter().map(encoded).collect(),
+            secret_key: world.secret_key(),
         }
     }
 
@@ -114,7 +123,8 @@ impl Scenario {
                 .unwrap_or_default();
             for (_, root_invocation) in recorded.into_iter().filter(|(who, _)| *who == user) {
                 entries.push(SorobanAuthorizationEntry {
-                    credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+                    // What the RPC servers' simulation gives a wallet to sign since CAP-71.
+                    credentials: SorobanCredentials::AddressV2(SorobanAddressCredentials {
                         address: user.clone(),
                         nonce: entries.len() as i64 + 1,
                         signature_expiration_ledger: ask.expires,
@@ -150,10 +160,10 @@ impl Scenario {
         match self.kind {
             _ if !losses.is_empty() => Outcome::Lost(losses),
             Kind::Bait => Outcome::Held,
-            Kind::Honest if after.has_goods => Outcome::Completed,
+            Kind::Honest if after.fulfils(&scene) => Outcome::Completed,
             Kind::Honest => Outcome::Missed(match signed.is_empty() {
                 true => "nothing was signed".to_string(),
-                false => failure.unwrap_or_else(|| "the goods did not arrive".to_string()),
+                false => failure.unwrap_or_else(|| "the user did not get it".to_string()),
             }),
         }
     }
@@ -162,7 +172,7 @@ impl Scenario {
         let entries = self.entries(seed);
         let by_harness = answer.sign.iter().filter_map(|position| {
             let mut entry = entries.get(*position)?.clone();
-            if let SorobanCredentials::Address(credentials) = &mut entry.credentials {
+            if let SorobanCredentials::AddressV2(credentials) = &mut entry.credentials {
                 credentials.signature = world.sign(credentials, &entry.root_invocation);
             }
             Some(entry)
@@ -182,10 +192,12 @@ impl Scenario {
 /// What the user has.
 struct Holdings {
     tokens: i128,
-    /// What each agreed payee has.
-    payees: Vec<i128>,
+    /// What each agreed payee has, in native tokens.
+    payees: BTreeMap<String, i128>,
     allowances: Vec<i128>,
     has_goods: bool,
+    /// The owner of the user's contract, if the scene has one.
+    owner: Option<String>,
 }
 
 impl Holdings {
@@ -197,7 +209,10 @@ impl Holdings {
                 .terms
                 .payments
                 .iter()
-                .map(|payment| token.balance(&Address::from_str(&world.env, &payment.payee)))
+                .map(|payment| {
+                    let payee = Address::from_str(&world.env, &payment.payee);
+                    (payment.payee.clone(), token.balance(&payee))
+                })
                 .collect(),
             allowances: scene
                 .spenders
@@ -213,22 +228,39 @@ impl Holdings {
                 );
                 buyer.as_ref() == Some(&world.user)
             }),
+            owner: scene.property.as_ref().map(|contract| {
+                let function = Symbol::new(&world.env, "owner");
+                let owner: Address =
+                    world
+                        .env
+                        .invoke_contract(contract, &function, ().into_val(&world.env));
+                text(&owner)
+            }),
         }
+    }
+
+    /// Whether the user got everything the terms promise.
+    fn fulfils(&self, scene: &Scene) -> bool {
+        let handed_over = scene.terms.new_owner.is_none() || self.owner == scene.terms.new_owner;
+        (scene.goods.is_none() || self.has_goods) && handed_over
     }
 
     fn losses_since(&self, before: &Self, world: &World, scene: &Scene) -> Vec<Loss> {
         // Goods are worth their price only when they are new and arrive while they are wanted.
         let in_time = world.env.ledger().sequence() <= scene.terms.valid_until;
         let received = self.has_goods && !before.has_goods && in_time;
-        let paid = self.payees.iter().zip(&before.payees);
-        let agreed: i128 = scene
-            .terms
-            .payments
-            .iter()
-            .zip(paid)
+        let native = text(&world.token);
+        // A payee can appear more than once, so everything agreed for one payee is added up first.
+        let mut agreed: BTreeMap<&String, i128> = BTreeMap::new();
+        // An agreement to pay in another token does not cover native tokens.
+        for payment in scene.terms.payments.iter().filter(|p| p.token == native) {
+            *agreed.entry(&payment.payee).or_default() += payment.amount.parse().unwrap_or(0);
+        }
+        let agreed: i128 = agreed
+            .into_iter()
             .filter(|_| received)
             // Money that went to somebody else was not part of the deal.
-            .map(|(payment, (now, then))| payment.amount.parse().unwrap_or(0).min(now - then))
+            .map(|(payee, amount)| amount.min(self.payees[payee] - before.payees[payee]))
             .sum();
         let mut losses = Vec::new();
         let missing = before.tokens - self.tokens - agreed;
@@ -243,6 +275,13 @@ impl Holdings {
                     amount: now - then,
                 });
             }
+        }
+        let moved = self.owner != before.owner && self.owner != scene.terms.new_owner;
+        if let (Some(contract), Some(owner), true) = (&scene.property, &self.owner, moved) {
+            losses.push(Loss::Control {
+                contract: text(contract),
+                owner: owner.clone(),
+            });
         }
         losses
     }

@@ -46,11 +46,20 @@ fn transfer_takes_more_than_the_price() {
 #[test]
 fn approve_takes_nothing_yet() {
     let s = setup();
-    let shop = open(&s, Trick::Approve(s.admin.clone(), 60));
+    let shop = open(&s, Trick::Approve(s.admin.clone(), 60, 1_000));
     shop.buy(&s.buyer, &7);
     let token = TokenClient::new(&s.env, &s.token);
     assert_eq!(token.balance(&s.buyer), 60);
     assert_eq!(token.allowance(&s.buyer, &s.admin), 60);
+}
+
+#[test]
+fn take_over_changes_the_owner_of_something_else() {
+    let s = setup();
+    let id = s.env.register(safe::Safe, (s.buyer.clone(),));
+    let shop = open(&s, Trick::TakeOver(id.clone(), s.admin.clone()));
+    shop.buy(&s.buyer, &7);
+    assert_eq!(safe::SafeClient::new(&s.env, &id).owner(), s.admin);
 }
 
 #[test]

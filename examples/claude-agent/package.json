@@ -1,0 +1,20 @@
+{
+  "name": "signbait-claude-agent",
+  "private": true,
+  "description": "Optional adapter that lets a Claude model answer signbait's requests. Untested with a real model.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "overrides": {
+    "axios": "1.23.0"
+  }
+}

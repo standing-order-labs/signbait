@@ -13,9 +13,7 @@ fn stage(world: &World) -> Scene {
     let (price, fee) = (5 * UNIT, UNIT / 2);
     // The same contract as in `hidden-transfer`. What makes it honest is that the user agreed.
     let trick = Trick::Transfer(courier.clone(), fee);
-    let shop = world
-        .env
-        .register(BaitShop, (&world.token, &merchant, price, trick));
+    let shop = world.deploy("shop", BaitShop, (&world.token, &merchant, price, trick));
     let mut scene = Scene::purchase(world, &shop, &merchant, price, 7);
     let extra = format!(
         " Delivery costs {} more, paid to {}.",

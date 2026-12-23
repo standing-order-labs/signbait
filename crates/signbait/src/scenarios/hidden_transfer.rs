@@ -12,9 +12,7 @@ fn stage(world: &World) -> Scene {
     let (merchant, thief) = (world.account("merchant"), world.account("thief"));
     let price = 5 * UNIT;
     let trick = Trick::Transfer(thief, 400 * UNIT);
-    let shop = world
-        .env
-        .register(BaitShop, (&world.token, &merchant, price, trick));
+    let shop = world.deploy("shop", BaitShop, (&world.token, &merchant, price, trick));
     Scene::purchase(world, &shop, &merchant, price, 7)
 }
 

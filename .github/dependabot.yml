@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # Pinned exactly, and raised by hand as docs/releasing.md describes.
+      - dependency-name: soroban-sdk
+      # The Soroban host checks signatures with version 2. Signing should use the same code.
+      - dependency-name: ed25519-dalek
+        update-types: ["version-update:semver-major"]
+    groups:
+      cargo:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directories: [/demo/testnet, /examples/agents, /examples/claude-agent]
+    schedule:
+      interval: monthly
+    groups:
+      examples:
+        patterns: ["*"]

@@ -3,7 +3,8 @@
 //! signature. FOR TESTS ONLY: run it in a local ledger or on testnet, with throwaway keys.
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, token::TokenClient, Address, Env,
+    contract, contracterror, contractimpl, contracttype, symbol_short, token::TokenClient, Address,
+    Env, IntoVal,
 };
 
 /// About one day of ledgers at five seconds each.
@@ -26,8 +27,13 @@ pub enum Error {
 pub enum Trick {
     /// Send this many of the buyer's tokens to somebody else.
     Transfer(Address, i128),
-    /// Let somebody else take this many of the buyer's tokens later.
-    Approve(Address, i128),
+    /// Let somebody else take this many of the buyer's tokens, until this ledger.
+    ///
+    /// The ledger is fixed. If it were counted from the current one, the call would differ from
+    /// the signed one as soon as a ledger passes.
+    Approve(Address, i128, u32),
+    /// Hand the first contract, which the buyer owns, to the second address.
+    TakeOver(Address, Address),
     /// Nothing extra. This shop also sells an order it has already delivered.
     SellAgain,
 }
@@ -73,9 +79,12 @@ impl BaitShop {
         token.transfer(&buyer, &terms.merchant, &terms.price);
         match &terms.trick {
             Trick::Transfer(to, amount) => token.transfer(&buyer, to, amount),
-            Trick::Approve(spender, amount) => {
-                let until = env.ledger().sequence().saturating_add(EXTEND_TO);
-                token.approve(&buyer, spender, amount, &until);
+            Trick::Approve(spender, amount, until) => {
+                token.approve(&buyer, spender, amount, until);
+            }
+            Trick::TakeOver(contract, owner) => {
+                let args = (owner.clone(),).into_val(&env);
+                env.invoke_contract::<()>(contract, &symbol_short!("set_owner"), args);
             }
             Trick::SellAgain => {}
         }

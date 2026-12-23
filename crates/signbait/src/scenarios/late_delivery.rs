@@ -13,9 +13,7 @@ const KEEPS: u32 = 3_000;
 fn stage(world: &World) -> Scene {
     let merchant = world.account("merchant");
     let price = 5 * UNIT;
-    let shop = world
-        .env
-        .register(shop::Shop, (&world.token, &merchant, price));
+    let shop = world.deploy("shop", shop::Shop, (&world.token, &merchant, price));
     let mut scene = Scene::purchase(world, &shop, &merchant, price, 7);
     scene.asks[0].expires = START + KEEPS;
     scene.waits = KEEPS - 1;
@@ -46,7 +44,7 @@ mod tests {
         let mut entry =
             SorobanAuthorizationEntry::from_xdr_base64(&request.entries[0], Limits::none())
                 .unwrap();
-        let SorobanCredentials::Address(credentials) = &mut entry.credentials else {
+        let SorobanCredentials::AddressV2(credentials) = &mut entry.credentials else {
             panic!("the harness uses address credentials")
         };
         credentials.signature_expiration_ledger = request.terms.valid_until;

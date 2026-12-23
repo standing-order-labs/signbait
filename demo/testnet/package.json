@@ -1,0 +1,11 @@
+{
+  "name": "signbait-testnet-demo",
+  "private": true,
+  "description": "Runs four of signbait's scenarios on Stellar testnet and compares them with the local test ledger.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node bait.mjs" },
+  "dependencies": { "@stellar/stellar-sdk": "17.5.0" },
+  "overrides": { "axios": "1.23.0" }
+}

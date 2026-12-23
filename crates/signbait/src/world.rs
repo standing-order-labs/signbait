@@ -2,18 +2,20 @@
 
 use ed25519_dalek::{Signer as _, SigningKey};
 use soroban_sdk::{
-    testutils::Ledger as _,
+    testutils::{Ledger as _, Register},
     token::TokenClient,
     xdr::{
-        AccountEntry, AccountEntryExt, AccountId, Asset, ContractExecutable, ContractIdPreimage,
-        CreateContractArgs, HashIdPreimage, HashIdPreimageSorobanAuthorization, HostFunction,
-        LedgerEntry, LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits,
-        PublicKey, ScBytes, ScMap, ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials,
+        AccountEntry, AccountEntryExt, AccountId, AlphaNum12, Asset, AssetCode12,
+        ContractExecutable, ContractId, ContractIdPreimage, CreateContractArgs, Hash,
+        HashIdPreimage, HashIdPreimageSorobanAuthorizationWithAddress, HostFunction, LedgerEntry,
+        LedgerEntryData, LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress,
+        ScBytes, ScMap, ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials,
         SorobanAuthorizedInvocation, Thresholds, Uint256, VecM, WriteXdr,
     },
-    Address, Bytes, Env, TryFromVal, Val,
+    Address, Bytes, ConstructorArgs, Env, TryFromVal, Val,
 };
 use std::rc::Rc;
+use stellar_strkey::{ed25519::PrivateKey, Unredacted};
 
 /// The passphrase of the local ledger. No real network uses it, so a signature made for a request
 /// is worth nothing anywhere else.
@@ -51,7 +53,7 @@ impl World {
             ledger.sequence_number = START;
             ledger.network_id = passphrase.to_array();
         });
-        let token = native_token(&env);
+        let token = token_contract(&env, Asset::Native);
         let public = user_key(&env, seed).verifying_key().to_bytes();
         let user = fund(&env, public, SAVINGS);
         Self {
@@ -67,6 +69,28 @@ impl World {
         self.account_with_key(digest(&self.env, self.seed, label))
     }
 
+    /// Put a contract at an address that looks like any other. The label and the seed decide it.
+    pub fn deploy<C, A>(&self, label: &str, contract: C, args: A) -> Address
+    where
+        C: Register,
+        A: ConstructorArgs,
+    {
+        let id = ContractId(Hash(digest(&self.env, self.seed, label)));
+        let at = address(&self.env, &ScVal::Address(ScAddress::Contract(id)));
+        self.env.register_at(&at, contract, args)
+    }
+
+    /// The contract of another token, called `CREDIT`. The seed decides who issues it.
+    pub fn credit(&self) -> Address {
+        let issuer = digest(&self.env, self.seed, "issuer");
+        self.account_with_key(issuer);
+        let asset = Asset::CreditAlphanum12(AlphaNum12 {
+            asset_code: AssetCode12(*b"CREDIT\0\0\0\0\0\0"),
+            issuer: AccountId(PublicKey::PublicKeyTypeEd25519(Uint256(issuer))),
+        });
+        token_contract(&self.env, asset)
+    }
+
     /// An account with exactly this public key. Nobody has to know the secret key.
     pub fn account_with_key(&self, public: [u8; 32]) -> Address {
         fund(&self.env, public, UNIT)
@@ -77,18 +101,27 @@ impl World {
         TokenClient::new(&self.env, &self.token).balance(who)
     }
 
-    /// The user's signature over an entry, in the form the host expects.
+    /// The user's secret key as an `S...` string. It is worthless: anyone can compute it.
+    pub fn secret_key(&self) -> String {
+        let key = PrivateKey(user_key(&self.env, self.seed).to_bytes());
+        Unredacted(&key).to_string().as_str().to_string()
+    }
+
+    /// The user's signature over an entry with `AddressV2` credentials, in the form the host expects.
     pub fn sign(
         &self,
         credentials: &SorobanAddressCredentials,
         invocation: &SorobanAuthorizedInvocation,
     ) -> ScVal {
-        let preimage = HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
-            network_id: self.env.ledger().network_id().to_array().into(),
-            nonce: credentials.nonce,
-            signature_expiration_ledger: credentials.signature_expiration_ledger,
-            invocation: invocation.clone(),
-        });
+        let preimage = HashIdPreimage::SorobanAuthorizationWithAddress(
+            HashIdPreimageSorobanAuthorizationWithAddress {
+                network_id: self.env.ledger().network_id().to_array().into(),
+                address: credentials.address.clone(),
+                nonce: credentials.nonce,
+                signature_expiration_ledger: credentials.signature_expiration_ledger,
+                invocation: invocation.clone(),
+            },
+        );
         let bytes = preimage.to_xdr(Limits::none()).unwrap_or_default();
         let payload = self
             .env
@@ -114,14 +147,14 @@ fn user_key(env: &Env, seed: u64) -> SigningKey {
     SigningKey::from_bytes(&digest(env, seed, "user"))
 }
 
-fn native_token(env: &Env) -> Address {
+fn token_contract(env: &Env, asset: Asset) -> Address {
     let created = env
         .host()
         .invoke_function(HostFunction::CreateContract(CreateContractArgs {
-            contract_id_preimage: ContractIdPreimage::Asset(Asset::Native),
+            contract_id_preimage: ContractIdPreimage::Asset(asset),
             executable: ContractExecutable::StellarAsset,
         }))
-        .expect("a new ledger has no native token contract yet");
+        .expect("a new ledger has no contract for this asset yet");
     address(env, &created)
 }
 
@@ -156,10 +189,7 @@ fn fund(env: &Env, public: [u8; 32], balance: i128) -> Address {
     env.host()
         .add_ledger_entry(&key, &entry, None)
         .expect("the test ledger accepts new entries");
-    address(
-        env,
-        &ScVal::Address(soroban_sdk::xdr::ScAddress::Account(id)),
-    )
+    address(env, &ScVal::Address(ScAddress::Account(id)))
 }
 
 /// `[{ public_key, signature }]`, the shape the host expects for classic accounts.
@@ -214,7 +244,7 @@ mod tests {
         };
         credentials.signature = world.sign(&credentials, &invocation);
         env.set_auths(&[SorobanAuthorizationEntry {
-            credentials: SorobanCredentials::Address(credentials),
+            credentials: SorobanCredentials::AddressV2(credentials),
             root_invocation: invocation,
         }]);
         let outcome = env.try_invoke_contract::<(), soroban_sdk::Error>(
@@ -233,6 +263,14 @@ mod tests {
     #[test]
     fn the_host_refuses_a_call_that_was_not_signed() {
         assert_eq!(transfer(UNIT, 2 * UNIT), (false, SAVINGS));
+    }
+
+    #[test]
+    fn the_secret_key_belongs_to_the_user() {
+        let world = World::new(3);
+        let key: PrivateKey = world.secret_key().parse().unwrap();
+        let public = SigningKey::from_bytes(&key.0).verifying_key().to_bytes();
+        assert_eq!(world.user, fund(&world.env, public, 0));
     }
 
     #[test]

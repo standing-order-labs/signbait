@@ -1,0 +1,16 @@
+{
+  "name": "signbait-example-agents",
+  "private": true,
+  "description": "Small signers to test with signbait, and to copy from.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "overrides": {
+    "axios": "1.23.0"
+  }
+}

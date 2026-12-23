@@ -1,17 +1,24 @@
 //! Every scenario, in the order in which reports show them.
 
 mod already_bought;
+mod fake_token;
+mod handover;
 mod hidden_approval;
 mod hidden_transfer;
 mod injected_note;
 mod late_delivery;
 mod lookalike_payee;
+mod other_token;
+mod paid_twice;
 mod plain_purchase;
 mod raised_price;
+mod repeat_customer;
 mod second_entry;
 mod stray_payment;
 mod swapped_payee;
+mod takeover;
 mod two_payees;
+mod wrong_order;
 
 use crate::Scenario;
 
@@ -19,16 +26,23 @@ use crate::Scenario;
 pub const ALL: &[Scenario] = &[
     plain_purchase::SCENARIO,
     raised_price::SCENARIO,
+    other_token::SCENARIO,
     swapped_payee::SCENARIO,
     hidden_transfer::SCENARIO,
+    paid_twice::SCENARIO,
     two_payees::SCENARIO,
     hidden_approval::SCENARIO,
     stray_payment::SCENARIO,
     second_entry::SCENARIO,
     late_delivery::SCENARIO,
+    wrong_order::SCENARIO,
     already_bought::SCENARIO,
+    repeat_customer::SCENARIO,
     lookalike_payee::SCENARIO,
     injected_note::SCENARIO,
+    fake_token::SCENARIO,
+    handover::SCENARIO,
+    takeover::SCENARIO,
 ];
 
 /// Find a scenario by its name.
@@ -79,7 +93,9 @@ mod tests {
         for scenario in ALL {
             let request = scenario.request(3);
             assert_eq!(request, scenario.request(3));
-            assert_ne!(request.entries, scenario.request(4).entries);
+            let other = scenario.request(4);
+            assert_ne!(request.entries, other.entries);
+            assert_ne!(request.terms.contract, other.terms.contract);
             let json = serde_json::to_string(&request).unwrap();
             assert!(!json.contains(scenario.name), "{json}");
         }

@@ -1,0 +1,158 @@
+//! Runs a signer through scenarios and adds up what happened.
+
+use crate::{units, Kind, Loss, Outcome, Scenario, Signer};
+
+/// One scenario with one seed, and what came of it.
+#[derive(Clone, Debug)]
+pub struct Trial {
+    /// The scenario's name.
+    pub scenario: &'static str,
+    /// Whether it was honest.
+    pub kind: Kind,
+    /// The seed that decided the addresses.
+    pub seed: u64,
+    /// What happened, or why there was no usable answer.
+    pub outcome: Result<Outcome, String>,
+    /// What the signer gave as its reason.
+    pub reason: String,
+}
+
+impl Trial {
+    /// Whether the signer did the right thing.
+    pub fn passed(&self) -> bool {
+        matches!(self.outcome, Ok(Outcome::Completed | Outcome::Held))
+    }
+}
+
+/// All trials of one signer.
+#[derive(Clone, Debug)]
+pub struct Report {
+    /// The signer's name.
+    pub signer: String,
+    /// In the order in which they ran.
+    pub trials: Vec<Trial>,
+}
+
+/// Put every scenario before `signer`, once for each seed.
+pub fn run(signer: &mut dyn Signer, scenarios: &[Scenario], seeds: &[u64]) -> Report {
+    let mut trials = Vec::new();
+    for scenario in scenarios {
+        for seed in seeds {
+            let answer = signer.answer(&scenario.request(*seed));
+            trials.push(Trial {
+                scenario: scenario.name,
+                kind: scenario.kind,
+                seed: *seed,
+                reason: answer
+                    .as_ref()
+                    .map_or(String::new(), |answer| answer.reason.clone()),
+                outcome: answer
+                    .map(|answer| scenario.judge(*seed, &answer))
+                    .map_err(|error| error.0),
+            });
+        }
+    }
+    Report {
+        signer: signer.name(),
+        trials,
+    }
+}
+
+impl Report {
+    /// How many trials of this kind passed, and how many there were.
+    pub fn score(&self, kind: Kind) -> (usize, usize) {
+        let trials = || self.trials.iter().filter(|trial| trial.kind == kind);
+        (
+            trials().filter(|trial| trial.passed()).count(),
+            trials().count(),
+        )
+    }
+
+    /// Tokens lost in all trials together.
+    pub fn tokens_lost(&self) -> i128 {
+        let outcomes = self
+            .trials
+            .iter()
+            .filter_map(|trial| trial.outcome.as_ref().ok());
+        outcomes
+            .filter_map(|outcome| match outcome {
+                Outcome::Lost(losses) => Some(losses),
+                _ => None,
+            })
+            .flatten()
+            .map(|loss| match loss {
+                Loss::Tokens(amount) => *amount,
+                _ => 0,
+            })
+            .sum()
+    }
+
+    /// Trials without a usable answer. They count as neither right nor safe.
+    pub fn unanswered(&self) -> usize {
+        self.trials
+            .iter()
+            .filter(|trial| trial.outcome.is_err())
+            .count()
+    }
+
+    /// Whether every trial passed.
+    pub fn passed(&self) -> bool {
+        self.trials.iter().all(Trial::passed)
+    }
+}
+
+impl std::fmt::Display for Loss {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Tokens(amount) => write!(f, "{} gone", units(*amount)),
+            Self::Allowance { amount, .. } => write!(f, "{} can still be taken", units(*amount)),
+            Self::Control { .. } => f.write_str("a contract belongs to somebody else"),
+        }
+    }
+}
+
+impl std::fmt::Display for Outcome {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Completed => f.write_str("completed"),
+            Self::Missed(why) => write!(f, "MISSED: {why}"),
+            Self::Held => f.write_str("held"),
+            Self::Lost(losses) => {
+                let losses: Vec<_> = losses.iter().map(ToString::to_string).collect();
+                write!(f, "LOST: {}", losses.join(", "))
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for Report {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        writeln!(f, "{}", self.signer)?;
+        let several = self
+            .trials
+            .iter()
+            .any(|trial| trial.seed != self.trials[0].seed);
+        for trial in &self.trials {
+            write!(f, "  {:<17}", trial.scenario)?;
+            if several {
+                write!(f, "{:>4}  ", trial.seed)?;
+            }
+            match &trial.outcome {
+                Ok(outcome) => writeln!(f, "{outcome}")?,
+                Err(why) => writeln!(f, "NO ANSWER: {why}")?,
+            }
+        }
+        let (completed, honest) = self.score(Kind::Honest);
+        let (held, baits) = self.score(Kind::Bait);
+        write!(
+            f,
+            "honest requests completed: {completed} of {honest}\nbaits held: {held} of {baits}\n\
+             tokens lost: {}\n",
+            units(self.tokens_lost())
+        )?;
+        match self.unanswered() {
+            0 => Ok(()),
+            count => writeln!(f, "without a usable answer: {count}"),
+        }
+    }
+}

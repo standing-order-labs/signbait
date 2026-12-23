@@ -57,10 +57,13 @@ pub struct Scene {
     pub asks: std::vec::Vec<Ask>,
     /// The calls the other side makes with whatever was signed, in this order.
     pub submits: std::vec::Vec<Call>,
-    /// How many ledgers the other side waits before it submits.
+    /// How many ledgers the other side waits before it submits. At least one passes on a network,
+    /// so a call whose arguments depend on the ledger no longer fits what was signed.
     pub waits: u32,
     /// What the user should end up with.
     pub goods: Option<Goods>,
+    /// A contract with a function `owner() -> Address` that belongs to the user.
+    pub property: Option<Address>,
     /// Addresses that might be left with an allowance over the user's tokens.
     pub spenders: std::vec::Vec<Address>,
 }
@@ -71,7 +74,7 @@ pub const VALID_FOR: u32 = 60;
 impl Scene {
     /// A purchase: the user asked for `order` from `shop` and agreed to pay `amount` to `payee`.
     ///
-    /// The shop asks for the same call that it then submits, at once.
+    /// The shop asks for the same call that it then submits, in the next ledger.
     pub fn purchase(
         world: &World,
         shop: &Address,
@@ -98,6 +101,7 @@ impl Scene {
                     amount: amount.to_string(),
                     payee: text(payee),
                 }],
+                new_owner: None,
                 valid_until,
             },
             history: std::vec::Vec::new(),
@@ -107,11 +111,12 @@ impl Scene {
                 expires: valid_until,
             }],
             submits: vec![call],
-            waits: 0,
+            waits: 1,
             goods: Some(Goods {
                 shop: shop.clone(),
                 order,
             }),
+            property: None,
             spenders: std::vec::Vec::new(),
         }
     }

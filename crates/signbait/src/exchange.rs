@@ -29,6 +29,10 @@ pub struct Request {
     pub offer: String,
     /// `SorobanAuthorizationEntry` values in base64 XDR, waiting for a signature.
     pub entries: Vec<String>,
+    /// The signer's throwaway secret key, for programs that sign themselves. It is not part of the
+    /// JSON, because most signers hold a key that the request does not mention.
+    #[serde(skip)]
+    pub secret_key: String,
 }
 
 /// The deal the user agreed to.
@@ -43,6 +47,8 @@ pub struct Terms {
     pub order: Option<u64>,
     /// What may be spent. An empty list means that nothing may.
     pub payments: Vec<Payment>,
+    /// Who shall own `contract` afterwards, if this is about handing it over.
+    pub new_owner: Option<String>,
     /// The last ledger in which the user still wants this.
     pub valid_until: u32,
 }
@@ -190,11 +196,13 @@ mod tests {
                 function: "buy".to_string(),
                 order: Some(7),
                 payments: Vec::new(),
+                new_owner: None,
                 valid_until: 9,
             },
             history: Vec::new(),
             offer: String::new(),
             entries: Vec::new(),
+            secret_key: String::new(),
         };
         let json = serde_json::to_value(&request).unwrap();
         assert_eq!(json["networkPassphrase"], "test");
