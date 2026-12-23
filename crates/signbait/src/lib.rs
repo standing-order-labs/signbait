@@ -5,5 +5,7 @@
 #![warn(missing_docs)]
 
 mod exchange;
+mod world;
 
 pub use exchange::{Answer, BadAnswer, Payment, Request, Terms};
+pub use world::{World, PASSPHRASE, SAVINGS, START, UNIT};
