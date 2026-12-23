@@ -13,6 +13,7 @@
 | Page | What it answers |
 | --- | --- |
 | [Testing your signer](guides/testing-your-signer.md) | How to connect a program, a key holder or a wallet |
+| [Testing a language model](guides/language-models.md) | The optional, untested adapter, and how to report a result |
 
 ## Reference
 
