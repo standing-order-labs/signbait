@@ -3,7 +3,7 @@
 mod baselines;
 
 use crate::{Answer, BadAnswer, Request};
-pub use baselines::{RefuseAll, SignAll};
+pub use baselines::{PriceCheck, RefuseAll, SignAll, TreeCheck};
 
 /// Answers signing requests.
 pub trait Signer {
