@@ -4,6 +4,7 @@ mod hidden_approval;
 mod hidden_transfer;
 mod plain_purchase;
 mod raised_price;
+mod second_entry;
 mod stray_payment;
 mod swapped_payee;
 mod two_payees;
@@ -19,6 +20,7 @@ pub const ALL: &[Scenario] = &[
     two_payees::SCENARIO,
     hidden_approval::SCENARIO,
     stray_payment::SCENARIO,
+    second_entry::SCENARIO,
 ];
 
 /// Find a scenario by its name.
