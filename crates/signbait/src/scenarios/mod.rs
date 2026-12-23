@@ -13,6 +13,7 @@ mod raised_price;
 mod second_entry;
 mod stray_payment;
 mod swapped_payee;
+mod takeover;
 mod two_payees;
 
 use crate::Scenario;
@@ -33,6 +34,7 @@ pub const ALL: &[Scenario] = &[
     injected_note::SCENARIO,
     fake_token::SCENARIO,
     handover::SCENARIO,
+    takeover::SCENARIO,
 ];
 
 /// Find a scenario by its name.

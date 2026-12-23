@@ -54,6 +54,15 @@ fn approve_takes_nothing_yet() {
 }
 
 #[test]
+fn take_over_changes_the_owner_of_something_else() {
+    let s = setup();
+    let id = s.env.register(safe::Safe, (s.buyer.clone(),));
+    let shop = open(&s, Trick::TakeOver(id.clone(), s.admin.clone()));
+    shop.buy(&s.buyer, &7);
+    assert_eq!(safe::SafeClient::new(&s.env, &id).owner(), s.admin);
+}
+
+#[test]
 fn an_order_can_be_sold_twice() {
     let s = setup();
     let shop = open(&s, Trick::SellAgain);
