@@ -38,19 +38,19 @@ When you touched a contract:
 scripts/build-wasm.sh
 ```
 
-## Work faster
-
-```sh
-cargo test -p signbait --test deals    # one file
-cargo test -p signbait-cli             # one crate
-cargo run -p signbait-cli -- baselines  # every scenario, four signers
-```
-
 When you touched a scenario or the request format:
 
 ```sh
 npm ci --prefix examples/agents
 cargo run -p signbait-cli -- run -- node examples/agents/check-tree.mjs
+```
+
+## Work faster
+
+```sh
+cargo test -p signbait --test deals     # one file
+cargo test -p signbait-cli              # one crate
+cargo run -p signbait-cli -- baselines  # every scenario, four signers
 ```
 
 ## Where things go

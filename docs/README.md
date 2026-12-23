@@ -35,6 +35,7 @@
 | Page | What it answers |
 | --- | --- |
 | [Testnet record](deployments/testnet.md) | What was deployed, what happened, how to repeat it |
+| [Architecture](architecture.md) | How a trial works and which file does what |
 
 ## Working on it
 
