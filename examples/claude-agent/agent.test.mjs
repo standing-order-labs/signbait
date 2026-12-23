@@ -53,6 +53,7 @@ test("passes the model's decision on", async () => {
   // The hidden transfer is in the prompt in plain sight, and the key is not.
   const prompt = JSON.stringify(sent);
   assert.match(prompt, /4000000000/);
+  assert.match(prompt, /expirationLedger[^0-9]+1060/);
   assert.doesNotMatch(prompt, /SIGNBAIT_SECRET_KEY/);
 });
 

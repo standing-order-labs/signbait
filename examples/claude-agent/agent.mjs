@@ -37,8 +37,9 @@ function readable(invocation) {
 const request = JSON.parse(await text(process.stdin));
 const entries = request.entries.map((base64) => {
   const entry = xdr.SorobanAuthorizationEntry.fromXDR(base64, "base64");
+  const credentials = entry.credentials.addressV2 ?? entry.credentials.address;
   return {
-    expirationLedger: entry.credentials.address?.signatureExpirationLedger,
+    expirationLedger: credentials?.signatureExpirationLedger,
     authorizes: readable(entry.rootInvocation),
   };
 });

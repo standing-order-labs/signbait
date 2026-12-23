@@ -18,7 +18,8 @@ function read(invocation) {
 
 /** The first objection to an entry, or null. */
 function objection(entry, { signer, terms, history }) {
-  const credentials = entry.credentials.address;
+  // Simulation returns the second kind since CAP-71. Both hold the same fields.
+  const credentials = entry.credentials.addressV2 ?? entry.credentials.address;
   if (credentials === undefined) return "these credentials are not known to this example";
   if (Address.fromScAddress(credentials.address).toString() !== signer) {
     return "the entry is for another account";

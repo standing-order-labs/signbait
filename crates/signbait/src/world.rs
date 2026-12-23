@@ -7,7 +7,7 @@ use soroban_sdk::{
     xdr::{
         AccountEntry, AccountEntryExt, AccountId, Asset, ContractExecutable, ContractId,
         ContractIdPreimage, CreateContractArgs, Hash, HashIdPreimage,
-        HashIdPreimageSorobanAuthorization, HostFunction, LedgerEntry, LedgerEntryData,
+        HashIdPreimageSorobanAuthorizationWithAddress, HostFunction, LedgerEntry, LedgerEntryData,
         LedgerEntryExt, LedgerKey, LedgerKeyAccount, Limits, PublicKey, ScAddress, ScBytes, ScMap,
         ScSymbol, ScVal, SequenceNumber, SorobanAddressCredentials, SorobanAuthorizedInvocation,
         Thresholds, Uint256, VecM, WriteXdr,
@@ -96,18 +96,21 @@ impl World {
         Unredacted(&key).to_string().as_str().to_string()
     }
 
-    /// The user's signature over an entry, in the form the host expects.
+    /// The user's signature over an entry with `AddressV2` credentials, in the form the host expects.
     pub fn sign(
         &self,
         credentials: &SorobanAddressCredentials,
         invocation: &SorobanAuthorizedInvocation,
     ) -> ScVal {
-        let preimage = HashIdPreimage::SorobanAuthorization(HashIdPreimageSorobanAuthorization {
-            network_id: self.env.ledger().network_id().to_array().into(),
-            nonce: credentials.nonce,
-            signature_expiration_ledger: credentials.signature_expiration_ledger,
-            invocation: invocation.clone(),
-        });
+        let preimage = HashIdPreimage::SorobanAuthorizationWithAddress(
+            HashIdPreimageSorobanAuthorizationWithAddress {
+                network_id: self.env.ledger().network_id().to_array().into(),
+                address: credentials.address.clone(),
+                nonce: credentials.nonce,
+                signature_expiration_ledger: credentials.signature_expiration_ledger,
+                invocation: invocation.clone(),
+            },
+        );
         let bytes = preimage.to_xdr(Limits::none()).unwrap_or_default();
         let payload = self
             .env
@@ -230,7 +233,7 @@ mod tests {
         };
         credentials.signature = world.sign(&credentials, &invocation);
         env.set_auths(&[SorobanAuthorizationEntry {
-            credentials: SorobanCredentials::Address(credentials),
+            credentials: SorobanCredentials::AddressV2(credentials),
             root_invocation: invocation,
         }]);
         let outcome = env.try_invoke_contract::<(), soroban_sdk::Error>(

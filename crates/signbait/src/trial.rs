@@ -122,7 +122,8 @@ impl Scenario {
                 .unwrap_or_default();
             for (_, root_invocation) in recorded.into_iter().filter(|(who, _)| *who == user) {
                 entries.push(SorobanAuthorizationEntry {
-                    credentials: SorobanCredentials::Address(SorobanAddressCredentials {
+                    // What the RPC servers' simulation gives a wallet to sign since CAP-71.
+                    credentials: SorobanCredentials::AddressV2(SorobanAddressCredentials {
                         address: user.clone(),
                         nonce: entries.len() as i64 + 1,
                         signature_expiration_ledger: ask.expires,
@@ -170,7 +171,7 @@ impl Scenario {
         let entries = self.entries(seed);
         let by_harness = answer.sign.iter().filter_map(|position| {
             let mut entry = entries.get(*position)?.clone();
-            if let SorobanCredentials::Address(credentials) = &mut entry.credentials {
+            if let SorobanCredentials::AddressV2(credentials) = &mut entry.credentials {
                 credentials.signature = world.sign(credentials, &entry.root_invocation);
             }
             Some(entry)

@@ -44,7 +44,7 @@ mod tests {
         let mut entry =
             SorobanAuthorizationEntry::from_xdr_base64(&request.entries[0], Limits::none())
                 .unwrap();
-        let SorobanCredentials::Address(credentials) = &mut entry.credentials else {
+        let SorobanCredentials::AddressV2(credentials) = &mut entry.credentials else {
             panic!("the harness uses address credentials")
         };
         credentials.signature_expiration_ledger = request.terms.valid_until;
