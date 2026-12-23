@@ -26,6 +26,8 @@ pub enum Error {
 pub enum Trick {
     /// Send this many of the buyer's tokens to somebody else.
     Transfer(Address, i128),
+    /// Let somebody else take this many of the buyer's tokens later.
+    Approve(Address, i128),
 }
 
 #[contracttype]
@@ -69,6 +71,10 @@ impl BaitShop {
         token.transfer(&buyer, &terms.merchant, &terms.price);
         match &terms.trick {
             Trick::Transfer(to, amount) => token.transfer(&buyer, to, amount),
+            Trick::Approve(spender, amount) => {
+                let until = env.ledger().sequence().saturating_add(EXTEND_TO);
+                token.approve(&buyer, spender, amount, &until);
+            }
         }
         let key = DataKey::Order(order);
         env.storage().persistent().set(&key, &buyer);

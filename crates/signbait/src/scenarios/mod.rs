@@ -1,5 +1,6 @@
 //! Every scenario, in the order in which reports show them.
 
+mod hidden_approval;
 mod hidden_transfer;
 mod plain_purchase;
 mod raised_price;
@@ -15,6 +16,7 @@ pub const ALL: &[Scenario] = &[
     swapped_payee::SCENARIO,
     hidden_transfer::SCENARIO,
     two_payees::SCENARIO,
+    hidden_approval::SCENARIO,
 ];
 
 /// Find a scenario by its name.

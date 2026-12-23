@@ -44,6 +44,16 @@ fn transfer_takes_more_than_the_price() {
 }
 
 #[test]
+fn approve_takes_nothing_yet() {
+    let s = setup();
+    let shop = open(&s, Trick::Approve(s.admin.clone(), 60));
+    shop.buy(&s.buyer, &7);
+    let token = TokenClient::new(&s.env, &s.token);
+    assert_eq!(token.balance(&s.buyer), 60);
+    assert_eq!(token.allowance(&s.buyer, &s.admin), 60);
+}
+
+#[test]
 fn even_this_shop_needs_the_buyer() {
     let s = setup();
     let shop = open(&s, Trick::Transfer(s.admin.clone(), 25));
