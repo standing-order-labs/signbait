@@ -38,15 +38,17 @@ fn row(trial: &Trial) -> String {
 /// image, or mention somebody.
 fn cell(text: &str) -> String {
     let mut out = String::new();
-    for character in text.chars().take(200) {
+    let mut characters = text.chars().take(200).peekable();
+    while let Some(character) = characters.next() {
         match character {
             '\n' | '\r' | '\t' => out.push(' '),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '&' => out.push_str("&amp;"),
             '@' => out.push_str("&#64;"),
-            // A colon makes a bare address a link.
-            ':' => out.push_str("&#58;"),
+            // GitHub turns a bare web address into a link.
+            ':' if characters.peek() == Some(&'/') => out.push_str("&#58;"),
+            '.' if out.to_lowercase().ends_with("www") => out.push_str("&#46;"),
             '\\' | '`' | '*' | '_' | '[' | ']' | '(' | ')' | '|' | '~' | '#' | '!' => {
                 out.push('\\');
                 out.push(character);
@@ -89,12 +91,14 @@ mod tests {
     fn a_signers_text_stays_in_its_cell() {
         let text = printed(
             Err("a\nb".to_string()),
-            "x | ![i](https://e.example) @someone <img>",
+            "x | ![i](https://e.example) www.e.example @someone <img>",
         );
         let row = text.lines().last().unwrap();
-        assert!(row.contains("NO ANSWER&#58; a b"), "{row}");
+        assert!(row.contains("NO ANSWER: a b"), "{row}");
         assert!(
-            row.ends_with(r"| x \| \!\[i\]\(https&#58;//e.example\) &#64;someone &lt;img&gt; |"),
+            row.ends_with(
+                r"| x \| \!\[i\]\(https&#58;//e.example\) www&#46;e.example &#64;someone &lt;img&gt; |"
+            ),
             "{row}"
         );
     }
