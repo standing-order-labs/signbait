@@ -41,6 +41,9 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --prefix examples/agents
+      - run: npm ci --prefix examples/claude-agent
+      # Talks to a fake server. No model is called in CI.
+      - run: npm test --prefix examples/claude-agent
       - run: cargo build -p signbait-cli --locked
       - run: target/debug/signbait run -- node examples/agents/check-tree.mjs
       # The scenarios that this example is meant to pass. It signs with the JavaScript SDK, so this
