@@ -47,6 +47,10 @@ enum Command {
         /// Only this scenario. Repeat for more than one.
         #[arg(long, value_name = "SCENARIO")]
         only: Vec<String>,
+        /// Leave this scenario out, for example one that your signer is known to fail. Repeat for more
+        /// than one.
+        #[arg(long, value_name = "SCENARIO")]
+        skip: Vec<String>,
         /// Decides the addresses in the requests.
         #[arg(long, default_value_t = 0)]
         seed: u64,
@@ -205,6 +209,7 @@ fn execute(command: Command) -> Result<Done, String> {
         Command::List => Ok(fine(list())),
         Command::Run {
             only,
+            skip,
             seed,
             repeat,
             timeout,
@@ -213,13 +218,7 @@ fn execute(command: Command) -> Result<Done, String> {
             format,
             program,
         } => {
-            let scenarios = match only.is_empty() {
-                true => ALL.to_vec(),
-                false => only
-                    .iter()
-                    .map(|name| by_name(name).copied())
-                    .collect::<Result<_, _>>()?,
-            };
+            let scenarios = select(&only, &skip)?;
             let seeds: Vec<u64> = (0..repeat)
                 .map(|offset| seed.wrapping_add(offset))
                 .collect();
@@ -289,6 +288,24 @@ fn save_failures(report: &Report, folder: &Path) -> std::io::Result<()> {
 
 fn by_name(name: &str) -> Result<&'static Scenario, String> {
     find(name).ok_or_else(|| format!("there is no scenario `{name}`. See `signbait list`"))
+}
+
+fn select(only: &[String], skip: &[String]) -> Result<Vec<Scenario>, String> {
+    let named = |names: &[String]| {
+        let found = names.iter().map(|name| by_name(name).copied());
+        found.collect::<Result<Vec<_>, _>>()
+    };
+    let skipped = named(skip)?;
+    let mut scenarios = match only.is_empty() {
+        true => ALL.to_vec(),
+        false => named(only)?,
+    };
+    scenarios.retain(|scenario| skipped.iter().all(|skip| skip.name != scenario.name));
+    match scenarios.is_empty() {
+        // An empty test would pass.
+        true => Err("no scenario is left to run".to_string()),
+        false => Ok(scenarios),
+    }
 }
 
 fn list() -> String {

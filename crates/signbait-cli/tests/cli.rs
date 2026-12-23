@@ -253,3 +253,26 @@ fn a_folder_that_cannot_be_written_is_an_error() {
     assert_eq!(code, Some(2));
     assert!(error.contains("cannot write to"), "{error}");
 }
+
+#[test]
+fn leaves_out_what_is_skipped() {
+    let guard = [SELF, "act", "price-check"];
+    let options = ["--only", "plain-purchase", "--only", "hidden-approval"];
+    let skip = [&options[..], &["--skip", "hidden-approval"]].concat();
+    let (code, report, _) = run(&skip, &guard);
+    assert_eq!(code, Some(0));
+    assert!(!report.contains("hidden-approval"), "{report}");
+
+    // A typing mistake must not quietly run the scenario.
+    let (code, _, error) = run(&["--skip", "hidden-aproval"], &guard);
+    assert_eq!(code, Some(2));
+    assert!(error.contains("there is no scenario"), "{error}");
+}
+
+#[test]
+fn a_test_without_scenarios_is_an_error_and_not_a_pass() {
+    let options = ["--only", "takeover", "--skip", "takeover"];
+    let (code, _, error) = run(&options, &[SELF, "act", "refuse-all"]);
+    assert_eq!(code, Some(2));
+    assert!(error.contains("no scenario is left"), "{error}");
+}

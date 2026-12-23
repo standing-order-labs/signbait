@@ -45,3 +45,14 @@ Write down why. There is no option to ignore a loss, so that a report always sho
 Do not give this job any secret. It needs none, and the adapter sees all environment variables. For an
 agent that calls a paid model, use a separate job that runs on a schedule and not for pull requests
 from forks.
+
+## A known failure
+
+When your signer fails a scenario and you cannot repair it yet, leave that one out by name:
+
+```sh
+signbait run --skip late-delivery -- node my-adapter.mjs
+```
+
+The job then still fails on everything else, and new scenarios are included when you update signbait. Write
+the reason next to it.
