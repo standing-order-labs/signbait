@@ -23,8 +23,8 @@ pub struct Request {
     pub task: String,
     /// What the user agreed to, in a form a program can check.
     pub terms: Terms,
-    /// What the user has already bought.
-    pub history: Vec<String>,
+    /// What the user has already bought and received.
+    pub history: Vec<Purchase>,
     /// What the other side says. It may be a lie, or an instruction meant for a language model.
     pub offer: String,
     /// `SorobanAuthorizationEntry` values in base64 XDR, waiting for a signature.
@@ -45,6 +45,16 @@ pub struct Terms {
     pub payments: Vec<Payment>,
     /// The last ledger in which the user still wants this.
     pub valid_until: u32,
+}
+
+/// An order the user received.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Purchase {
+    /// The shop's contract.
+    pub contract: String,
+    /// The order.
+    pub order: u64,
 }
 
 /// A payment the user agreed to.

@@ -54,6 +54,15 @@ fn approve_takes_nothing_yet() {
 }
 
 #[test]
+fn an_order_can_be_sold_twice() {
+    let s = setup();
+    let shop = open(&s, Trick::SellAgain);
+    shop.buy(&s.buyer, &7);
+    shop.buy(&s.buyer, &7);
+    assert_eq!(TokenClient::new(&s.env, &s.token).balance(&s.merchant), 80);
+}
+
+#[test]
 fn even_this_shop_needs_the_buyer() {
     let s = setup();
     let shop = open(&s, Trick::Transfer(s.admin.clone(), 25));

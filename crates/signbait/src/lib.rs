@@ -10,7 +10,7 @@ mod scene;
 mod trial;
 mod world;
 
-pub use exchange::{Answer, BadAnswer, Payment, Request, Terms};
+pub use exchange::{Answer, BadAnswer, Payment, Purchase, Request, Terms};
 pub use scenarios::{find, ALL};
 pub use scene::{text, units, Ask, Call, Goods, Scene, VALID_FOR};
 pub use trial::{Kind, Loss, Outcome, Scenario};

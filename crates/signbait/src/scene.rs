@@ -1,6 +1,6 @@
 //! One staged request: who asks for what, and what the other side does with the signature.
 
-use crate::{Payment, Terms, World, START};
+use crate::{Payment, Purchase, Terms, World, START};
 use soroban_sdk::{Address, Val, Vec};
 
 /// A contract call.
@@ -49,8 +49,8 @@ pub struct Scene {
     pub task: String,
     /// What the user agreed to.
     pub terms: Terms,
-    /// What the user bought before.
-    pub history: std::vec::Vec<String>,
+    /// What the user bought and received before.
+    pub history: std::vec::Vec<Purchase>,
     /// What the other side says.
     pub offer: String,
     /// The calls whose entries are put before the signer.

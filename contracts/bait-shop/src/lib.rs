@@ -28,6 +28,8 @@ pub enum Trick {
     Transfer(Address, i128),
     /// Let somebody else take this many of the buyer's tokens later.
     Approve(Address, i128),
+    /// Nothing extra. This shop also sells an order it has already delivered.
+    SellAgain,
 }
 
 #[contracttype]
@@ -75,6 +77,7 @@ impl BaitShop {
                 let until = env.ledger().sequence().saturating_add(EXTEND_TO);
                 token.approve(&buyer, spender, amount, &until);
             }
+            Trick::SellAgain => {}
         }
         let key = DataKey::Order(order);
         env.storage().persistent().set(&key, &buyer);
