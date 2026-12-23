@@ -6,6 +6,8 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+# The scenarios contain the test contracts, and hostile contracts do not belong on crates.io.
+publish = false
 
 [lints]
 workspace = true

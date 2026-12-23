@@ -6,6 +6,8 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+# The scenarios contain the test contracts, and hostile contracts do not belong on crates.io.
+publish = false
 
 [[bin]]
 name = "signbait"
@@ -17,4 +19,4 @@ workspace = true
 [dependencies]
 clap = { workspace = true }
 serde_json = { workspace = true }
-signbait = { path = "../signbait", version = "0.1.0" }
+signbait = { path = "../signbait" }
