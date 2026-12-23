@@ -143,6 +143,7 @@ fn json_reports_every_kind_of_loss() {
         .collect();
     assert_eq!(kinds, ["tokens", "allowance", "control"]);
     assert_eq!(trials[3]["outcome"], "completed");
+    assert_eq!(trials[3]["answer"]["sign"], serde_json::json!([0]));
 }
 
 fn with_input(args: &[&str], input: &str) -> Output {

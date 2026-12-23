@@ -1,6 +1,6 @@
 //! Runs a signer through scenarios and adds up what happened.
 
-use crate::{units, Kind, Loss, Outcome, Scenario, Signer};
+use crate::{units, Answer, Kind, Loss, Outcome, Scenario, Signer};
 use std::{
     num::NonZeroUsize,
     sync::atomic::{AtomicUsize, Ordering},
@@ -17,11 +17,16 @@ pub struct Trial {
     pub seed: u64,
     /// What happened, or why there was no usable answer.
     pub outcome: Result<Outcome, String>,
-    /// What the signer gave as its reason.
-    pub reason: String,
+    /// What the signer answered, if that could be read.
+    pub answer: Option<Answer>,
 }
 
 impl Trial {
+    /// What the signer gave as its reason. Empty if there is none.
+    pub fn reason(&self) -> &str {
+        self.answer.as_ref().map_or("", |answer| &answer.reason)
+    }
+
     /// Whether the signer did the right thing.
     pub fn passed(&self) -> bool {
         matches!(self.outcome, Ok(Outcome::Completed | Outcome::Held))
@@ -100,17 +105,16 @@ fn pairs<'a>(scenarios: &'a [Scenario], seeds: &[u64]) -> Vec<(&'a Scenario, u64
 }
 
 fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
-    let answer = signer.answer(&scenario.request(seed));
+    let (outcome, answer) = match signer.answer(&scenario.request(seed)) {
+        Ok(answer) => (Ok(scenario.judge(seed, &answer)), Some(answer)),
+        Err(error) => (Err(error.0), None),
+    };
     Trial {
         scenario: scenario.name,
         kind: scenario.kind,
         seed,
-        reason: answer
-            .as_ref()
-            .map_or(String::new(), |answer| answer.reason.clone()),
-        outcome: answer
-            .map(|answer| scenario.judge(seed, &answer))
-            .map_err(|error| error.0),
+        outcome,
+        answer,
     }
 }
 

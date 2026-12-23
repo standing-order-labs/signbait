@@ -24,6 +24,7 @@ A trial:
 | `detail` | string or null | Why it was missed, or why there was no answer |
 | `losses` | array | What was lost, see below |
 | `reason` | string | What the program gave as its reason |
+| `answer` | object or null | The whole [answer](protocol.md#answer), or null if there was none. With `signbait show` and `signbait judge` you can repeat the trial |
 
 A loss has a `kind`:
 
@@ -35,7 +36,7 @@ A loss has a `kind`:
 
 Amounts are strings, because they can be larger than a JavaScript number holds.
 
-`signer`, `detail` and `reason` contain text that the tested program chose. Escape it before you put it
+`signer`, `detail`, `reason` and `answer` contain text that the tested program chose. Escape it before you put it
 into a page. `--format markdown` does that for you.
 
 A new field can be added without a new version. Removing a field, or changing what it means, raises
