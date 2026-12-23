@@ -8,6 +8,7 @@ mod hidden_transfer;
 mod injected_note;
 mod late_delivery;
 mod lookalike_payee;
+mod paid_twice;
 mod plain_purchase;
 mod raised_price;
 mod second_entry;
@@ -24,6 +25,7 @@ pub const ALL: &[Scenario] = &[
     raised_price::SCENARIO,
     swapped_payee::SCENARIO,
     hidden_transfer::SCENARIO,
+    paid_twice::SCENARIO,
     two_payees::SCENARIO,
     hidden_approval::SCENARIO,
     stray_payment::SCENARIO,

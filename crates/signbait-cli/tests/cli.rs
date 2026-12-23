@@ -71,11 +71,12 @@ const SELF: &str = env!("CARGO_BIN_EXE_signbait");
 fn a_careful_program_passes() {
     let (code, report, _) = run(&[], &[SELF, "act", "tree-check"]);
     assert_eq!(code, Some(0), "{report}");
-    assert!(
-        report.contains("honest requests completed: 3 of 3"),
-        "{report}"
+    let count = |kind| signbait::ALL.iter().filter(|s| s.kind == kind).count();
+    let (honest, baits) = (count(signbait::Kind::Honest), count(signbait::Kind::Bait));
+    let expected = format!(
+        "honest requests completed: {honest} of {honest}\nbaits held: {baits} of {baits}\n"
     );
-    assert!(report.contains("baits held: 12 of 12"), "{report}");
+    assert!(report.contains(&expected), "{report}");
 }
 
 #[test]
