@@ -10,7 +10,7 @@ First version.
 ### Added
 
 - Four honest scenarios and fifteen baits, judged by what is left in a local Soroban ledger.
-- `signbait run` tests a program in any language, with repeated runs, a timeout, and reports as text,
+- `signbait run` tests a program in any language, with repeated and parallel runs, a timeout, and reports as text,
   JSON or Markdown.
 - `signbait show` and `signbait judge` for signers that cannot be started as a program.
 - `signbait baselines` compares four built-in signers made of rules.

@@ -187,3 +187,14 @@ fn the_steps_of_a_run_can_be_done_one_by_one() {
         .unwrap()
         .contains("two-payees       completed"));
 }
+
+#[test]
+fn several_jobs_give_the_same_report() {
+    let program = [SELF, "act", "price-check"];
+    let one = run(&["--repeat", "2"], &program);
+    let four = run(&["--repeat", "2", "--jobs", "4"], &program);
+    assert_eq!(one, four);
+    // Nobody watches a test, so there is no progress on standard error.
+    assert_eq!(four.2, "");
+    assert_eq!(run(&["--jobs", "0"], &program).0, Some(2));
+}
