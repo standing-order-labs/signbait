@@ -93,11 +93,11 @@ impl Scene {
                 contract: text(shop),
                 function: "buy".to_string(),
                 order: Some(order),
-                payment: Some(Payment {
+                payments: vec![Payment {
                     token: text(&world.token),
                     amount: amount.to_string(),
                     payee: text(payee),
-                }),
+                }],
                 valid_until,
             },
             history: std::vec::Vec::new(),

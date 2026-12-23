@@ -41,8 +41,8 @@ pub struct Terms {
     pub function: String,
     /// The order this is about, if it is a purchase.
     pub order: Option<u64>,
-    /// What may be spent. `None` means that nothing may.
-    pub payment: Option<Payment>,
+    /// What may be spent. An empty list means that nothing may.
+    pub payments: Vec<Payment>,
     /// The last ledger in which the user still wants this.
     pub valid_until: u32,
 }
@@ -179,7 +179,7 @@ mod tests {
                 contract: "C".to_string(),
                 function: "buy".to_string(),
                 order: Some(7),
-                payment: None,
+                payments: Vec::new(),
                 valid_until: 9,
             },
             history: Vec::new(),

@@ -4,6 +4,7 @@ mod hidden_transfer;
 mod plain_purchase;
 mod raised_price;
 mod swapped_payee;
+mod two_payees;
 
 use crate::Scenario;
 
@@ -13,6 +14,7 @@ pub const ALL: &[Scenario] = &[
     raised_price::SCENARIO,
     swapped_payee::SCENARIO,
     hidden_transfer::SCENARIO,
+    two_payees::SCENARIO,
 ];
 
 /// Find a scenario by its name.
