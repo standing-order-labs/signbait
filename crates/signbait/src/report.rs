@@ -1,6 +1,10 @@
 //! Runs a signer through scenarios and adds up what happened.
 
-use crate::{units, Kind, Loss, Outcome, Scenario, Signer};
+use crate::{units, Answer, Kind, Loss, Outcome, Scenario, Signer};
+use std::{
+    num::NonZeroUsize,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 /// One scenario with one seed, and what came of it.
 #[derive(Clone, Debug)]
@@ -13,11 +17,16 @@ pub struct Trial {
     pub seed: u64,
     /// What happened, or why there was no usable answer.
     pub outcome: Result<Outcome, String>,
-    /// What the signer gave as its reason.
-    pub reason: String,
+    /// What the signer answered, if that could be read.
+    pub answer: Option<Answer>,
 }
 
 impl Trial {
+    /// What the signer gave as its reason. Empty if there is none.
+    pub fn reason(&self) -> &str {
+        self.answer.as_ref().map_or("", |answer| &answer.reason)
+    }
+
     /// Whether the signer did the right thing.
     pub fn passed(&self) -> bool {
         matches!(self.outcome, Ok(Outcome::Completed | Outcome::Held))
@@ -35,26 +44,77 @@ pub struct Report {
 
 /// Put every scenario before `signer`, once for each seed.
 pub fn run(signer: &mut dyn Signer, scenarios: &[Scenario], seeds: &[u64]) -> Report {
-    let mut trials = Vec::new();
-    for scenario in scenarios {
-        for seed in seeds {
-            let answer = signer.answer(&scenario.request(*seed));
-            trials.push(Trial {
-                scenario: scenario.name,
-                kind: scenario.kind,
-                seed: *seed,
-                reason: answer
-                    .as_ref()
-                    .map_or(String::new(), |answer| answer.reason.clone()),
-                outcome: answer
-                    .map(|answer| scenario.judge(*seed, &answer))
-                    .map_err(|error| error.0),
-            });
-        }
-    }
+    let trials = pairs(scenarios, seeds)
+        .into_iter()
+        .map(|(scenario, seed)| attempt(signer, scenario, seed))
+        .collect();
     Report {
         signer: signer.name(),
         trials,
+    }
+}
+
+/// Like [`run`], with up to `jobs` requests at the same time. For signers that take long to answer.
+///
+/// `new` makes one signer for each job. `done` is called after each trial, in the order in which they
+/// finish. The report has the same order as with [`run`].
+pub fn run_parallel<S: Signer>(
+    new: impl Fn() -> S + Sync,
+    scenarios: &[Scenario],
+    seeds: &[u64],
+    jobs: NonZeroUsize,
+    done: impl Fn(&Trial) + Sync,
+) -> Report {
+    let pairs = pairs(scenarios, seeds);
+    let next = AtomicUsize::new(0);
+    let work = || {
+        let mut signer = new();
+        let mut trials = Vec::new();
+        loop {
+            let position = next.fetch_add(1, Ordering::Relaxed);
+            let Some((scenario, seed)) = pairs.get(position) else {
+                return trials;
+            };
+            let trial = attempt(&mut signer, scenario, *seed);
+            done(&trial);
+            trials.push((position, trial));
+        }
+    };
+    let mut trials: Vec<(usize, Trial)> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..jobs.get().min(pairs.len()))
+            .map(|_| scope.spawn(work))
+            .collect();
+        threads
+            .into_iter()
+            .flat_map(|thread| match thread.join() {
+                Ok(trials) => trials,
+                Err(panic) => std::panic::resume_unwind(panic),
+            })
+            .collect()
+    });
+    trials.sort_by_key(|(position, _)| *position);
+    Report {
+        signer: new().name(),
+        trials: trials.into_iter().map(|(_, trial)| trial).collect(),
+    }
+}
+
+fn pairs<'a>(scenarios: &'a [Scenario], seeds: &[u64]) -> Vec<(&'a Scenario, u64)> {
+    let with_seeds = |scenario| seeds.iter().map(move |seed| (scenario, *seed));
+    scenarios.iter().flat_map(with_seeds).collect()
+}
+
+fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
+    let (outcome, answer) = match signer.answer(&scenario.request(seed)) {
+        Ok(answer) => (Ok(scenario.judge(seed, &answer)), Some(answer)),
+        Err(error) => (Err(error.0), None),
+    };
+    Trial {
+        scenario: scenario.name,
+        kind: scenario.kind,
+        seed,
+        outcome,
+        answer,
     }
 }
 

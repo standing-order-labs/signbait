@@ -50,7 +50,7 @@ mod trial;
 mod world;
 
 pub use exchange::{Answer, BadAnswer, Payment, Purchase, Request, Terms};
-pub use report::{run, Report, Trial};
+pub use report::{run, run_parallel, Report, Trial};
 pub use scenarios::{find, ALL};
 pub use scene::{text, units, Ask, Call, Goods, Scene, VALID_FOR};
 pub use signers::{PriceCheck, Program, RefuseAll, SignAll, Signer, TreeCheck};

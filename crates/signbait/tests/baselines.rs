@@ -49,9 +49,9 @@ fn the_reasons_name_the_rule_that_applied() {
     ] {
         let report = run(&mut TreeCheck, &[*find(scenario).unwrap()], &[0]);
         assert!(
-            report.trials[0].reason.contains(reason),
+            report.trials[0].reason().contains(reason),
             "{scenario}: {}",
-            report.trials[0].reason
+            report.trials[0].reason()
         );
     }
 }

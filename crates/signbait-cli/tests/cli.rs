@@ -143,6 +143,7 @@ fn json_reports_every_kind_of_loss() {
         .collect();
     assert_eq!(kinds, ["tokens", "allowance", "control"]);
     assert_eq!(trials[3]["outcome"], "completed");
+    assert_eq!(trials[3]["answer"]["sign"], serde_json::json!([0]));
 }
 
 fn with_input(args: &[&str], input: &str) -> Output {
@@ -186,4 +187,15 @@ fn the_steps_of_a_run_can_be_done_one_by_one() {
     assert!(String::from_utf8(judged.stdout)
         .unwrap()
         .contains("two-payees       completed"));
+}
+
+#[test]
+fn several_jobs_give_the_same_report() {
+    let program = [SELF, "act", "price-check"];
+    let one = run(&["--repeat", "2"], &program);
+    let four = run(&["--repeat", "2", "--jobs", "4"], &program);
+    assert_eq!(one, four);
+    // Nobody watches a test, so there is no progress on standard error.
+    assert_eq!(four.2, "");
+    assert_eq!(run(&["--jobs", "0"], &program).0, Some(2));
 }

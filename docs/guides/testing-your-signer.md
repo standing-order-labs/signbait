@@ -22,6 +22,18 @@ signbait run -- node examples/agents/own-key.mjs
 The adapter has to use the key from `SIGNBAIT_SECRET_KEY`. Never put a real key into an adapter.
 Refuse to run when the passphrase belongs to a real network, as the example does.
 
+## If your signer is a web service
+
+Start it on your machine and use
+[`examples/agents/over-http.mjs`](../../examples/agents/over-http.mjs):
+
+```sh
+signbait run --jobs 4 -- node examples/agents/over-http.mjs http://127.0.0.1:3000/sign
+```
+
+It passes each request on and prints the answer. It refuses addresses on other machines, so that these
+requests do not reach a live service by accident.
+
 ## If your signer cannot be started
 
 For a wallet with a user interface, use `show` and `judge`:

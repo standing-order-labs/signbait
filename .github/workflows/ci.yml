@@ -42,6 +42,7 @@ jobs:
           node-version: 22
       - run: cargo run --example own_scenario --locked
       - run: npm ci --prefix examples/agents
+      - run: node --test "examples/agents/*.test.mjs"
       - run: npm ci --prefix examples/claude-agent
       # Talks to a fake server. No model is called in CI.
       - run: npm test --prefix examples/claude-agent

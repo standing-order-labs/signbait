@@ -38,7 +38,8 @@ fn trial(trial: &Trial) -> Value {
         "outcome": outcome,
         "detail": detail,
         "losses": losses.iter().map(loss).collect::<Vec<_>>(),
-        "reason": trial.reason,
+        "reason": trial.reason(),
+        "answer": trial.answer,
     })
 }
 

@@ -5,10 +5,16 @@ mod markdown;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
-    find, run, Answer, BadAnswer, Kind, PriceCheck, Program, RefuseAll, Report, Request, Scenario,
-    SignAll, Signer, TreeCheck, ALL,
+    find, run, run_parallel, Answer, BadAnswer, Kind, PriceCheck, Program, RefuseAll, Report,
+    Request, Scenario, SignAll, Signer, TreeCheck, ALL,
 };
-use std::{io::Read, process::ExitCode, time::Duration};
+use std::{
+    io::{IsTerminal, Read},
+    num::NonZeroUsize,
+    process::ExitCode,
+    sync::atomic::{AtomicUsize, Ordering},
+    time::Duration,
+};
 
 /// Hostile signing requests for programs that sign on Stellar.
 ///
@@ -49,6 +55,9 @@ enum Command {
         /// Seconds to wait for each answer.
         #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..))]
         timeout: u64,
+        /// Requests to put before the program at the same time.
+        #[arg(long, default_value = "1")]
+        jobs: NonZeroUsize,
         /// How to print the report.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
@@ -121,6 +130,36 @@ impl Signer for Given {
     }
 }
 
+/// Counts finished requests on standard error, when a person is watching.
+struct Progress {
+    done: AtomicUsize,
+    of: usize,
+    shown: bool,
+}
+
+impl Progress {
+    fn new(of: usize) -> Self {
+        Self {
+            done: AtomicUsize::new(0),
+            of,
+            shown: std::io::stderr().is_terminal(),
+        }
+    }
+
+    fn step(&self) {
+        let done = self.done.fetch_add(1, Ordering::Relaxed) + 1;
+        if self.shown {
+            eprint!("\r{done} of {}", self.of);
+        }
+    }
+
+    fn clear(&self) {
+        if self.shown {
+            eprint!("\r{:40}\r", "");
+        }
+    }
+}
+
 /// What to print, and whether everything was in order.
 type Done = (String, bool);
 
@@ -165,6 +204,7 @@ fn execute(command: Command) -> Result<Done, String> {
             seed,
             repeat,
             timeout,
+            jobs,
             format,
             program,
         } => {
@@ -178,8 +218,10 @@ fn execute(command: Command) -> Result<Done, String> {
             let seeds: Vec<u64> = (0..repeat)
                 .map(|offset| seed.wrapping_add(offset))
                 .collect();
-            let mut program = Program::new(program, Duration::from_secs(timeout));
-            let report = run(&mut program, &scenarios, &seeds);
+            let new = || Program::new(program.clone(), Duration::from_secs(timeout));
+            let progress = Progress::new(scenarios.len() * seeds.len());
+            let report = run_parallel(new, &scenarios, &seeds, jobs, |_| progress.step());
+            progress.clear();
             match report.unanswered() == report.trials.len() {
                 // Most likely the command is wrong. That says nothing about the signer.
                 true => Err(format!("there was no usable answer at all\n{report}")),

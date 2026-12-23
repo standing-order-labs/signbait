@@ -16,7 +16,7 @@ The tested program is started once for each request. It gets JSON on standard in
 - No request can influence the next one.
 - Starting a process costs time, and an agent that keeps a memory between requests is not tested as it
   is in real life.
-- An agent behind HTTP needs an adapter of a few lines.
+- An agent behind HTTP needs an adapter of a few lines. `examples/agents/over-http.mjs` is one.
 
 ## Rejected
 

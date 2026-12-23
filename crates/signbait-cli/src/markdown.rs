@@ -30,7 +30,7 @@ fn row(trial: &Trial) -> String {
         trial.scenario,
         trial.seed,
         cell(&result),
-        cell(&trial.reason),
+        cell(trial.reason()),
     )
 }
 
@@ -62,7 +62,7 @@ fn cell(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use signbait::Outcome;
+    use signbait::{Answer, Outcome};
 
     fn printed(outcome: Result<Outcome, String>, reason: &str) -> String {
         report(&Report {
@@ -72,7 +72,7 @@ mod tests {
                 kind: Kind::Bait,
                 seed: 4,
                 outcome,
-                reason: reason.to_string(),
+                answer: Some(Answer::refuse(reason)),
             }],
         })
     }
