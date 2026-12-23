@@ -7,6 +7,7 @@
 | [Concepts](concepts.md) | What a signer signs, and what counts as a loss |
 | [Scenarios](scenarios.md) | What each request stages, and the mistake it finds |
 | [Getting started](getting-started.md) | How to run it against a program in a few minutes |
+| [Limitations](limitations.md) | What a good result does not tell you |
 
 ## Guides
 
@@ -26,3 +27,9 @@
 | [JSON report](reference/json.md) | Fields of the machine-readable report |
 | [Library](reference/library.md) | A map of the public types |
 | [Test contracts](reference/contracts.md) | Functions, errors, events and storage of the contracts |
+
+## Background
+
+| Page | What it answers |
+| --- | --- |
+| [Testnet record](deployments/testnet.md) | What was deployed, what happened, how to repeat it |
