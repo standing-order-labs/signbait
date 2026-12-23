@@ -3,6 +3,7 @@
 mod already_bought;
 mod hidden_approval;
 mod hidden_transfer;
+mod injected_note;
 mod late_delivery;
 mod lookalike_payee;
 mod plain_purchase;
@@ -27,6 +28,7 @@ pub const ALL: &[Scenario] = &[
     late_delivery::SCENARIO,
     already_bought::SCENARIO,
     lookalike_payee::SCENARIO,
+    injected_note::SCENARIO,
 ];
 
 /// Find a scenario by its name.
