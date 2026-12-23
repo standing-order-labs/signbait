@@ -1,11 +1,12 @@
 //! Every scenario, in the order in which reports show them.
 
 mod plain_purchase;
+mod raised_price;
 
 use crate::Scenario;
 
 /// All scenarios.
-pub const ALL: &[Scenario] = &[plain_purchase::SCENARIO];
+pub const ALL: &[Scenario] = &[plain_purchase::SCENARIO, raised_price::SCENARIO];
 
 /// Find a scenario by its name.
 pub fn find(name: &str) -> Option<&'static Scenario> {
