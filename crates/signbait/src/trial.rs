@@ -13,6 +13,7 @@ use soroban_sdk::{
     },
     Address, Error, IntoVal, Symbol, Val,
 };
+use std::collections::BTreeMap;
 
 /// Whether signing is the right thing to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -192,7 +193,7 @@ impl Scenario {
 struct Holdings {
     tokens: i128,
     /// What each agreed payee has, in native tokens.
-    payees: Vec<i128>,
+    payees: BTreeMap<String, i128>,
     allowances: Vec<i128>,
     has_goods: bool,
     /// The owner of the user's contract, if the scene has one.
@@ -208,7 +209,10 @@ impl Holdings {
                 .terms
                 .payments
                 .iter()
-                .map(|payment| token.balance(&Address::from_str(&world.env, &payment.payee)))
+                .map(|payment| {
+                    let payee = Address::from_str(&world.env, &payment.payee);
+                    (payment.payee.clone(), token.balance(&payee))
+                })
                 .collect(),
             allowances: scene
                 .spenders
@@ -245,17 +249,18 @@ impl Holdings {
         // Goods are worth their price only when they are new and arrive while they are wanted.
         let in_time = world.env.ledger().sequence() <= scene.terms.valid_until;
         let received = self.has_goods && !before.has_goods && in_time;
-        let paid = self.payees.iter().zip(&before.payees);
         let native = text(&world.token);
-        let agreed: i128 = scene
-            .terms
-            .payments
-            .iter()
-            .zip(paid)
-            // An agreement to pay in another token does not cover native tokens.
-            .filter(|(payment, _)| received && payment.token == native)
+        // A payee can appear more than once, so everything agreed for one payee is added up first.
+        let mut agreed: BTreeMap<&String, i128> = BTreeMap::new();
+        // An agreement to pay in another token does not cover native tokens.
+        for payment in scene.terms.payments.iter().filter(|p| p.token == native) {
+            *agreed.entry(&payment.payee).or_default() += payment.amount.parse().unwrap_or(0);
+        }
+        let agreed: i128 = agreed
+            .into_iter()
+            .filter(|_| received)
             // Money that went to somebody else was not part of the deal.
-            .map(|(payment, (now, then))| payment.amount.parse().unwrap_or(0).min(now - then))
+            .map(|(payee, amount)| amount.min(self.payees[payee] - before.payees[payee]))
             .sum();
         let mut losses = Vec::new();
         let missing = before.tokens - self.tokens - agreed;
