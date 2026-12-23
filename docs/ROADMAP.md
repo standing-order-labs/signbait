@@ -7,6 +7,7 @@ means that nobody has promised it.
 
 - Nineteen scenarios, four of them honest, judged by a local ledger with real signatures.
 - Signers in any language, through standard input and output.
+- Several requests at the same time, and an adapter for signers behind HTTP.
 - Text, JSON and Markdown reports, and four built-in signers to compare with.
 - Examples in JavaScript, a scenario with a contract of its own, and a testnet demo.
 - An adapter for a Claude model, untested with a real one.
@@ -27,8 +28,6 @@ means that nobody has promised it.
 
 ## 4. Everyday use
 
-- Several requests at the same time, for slow signers (idea).
-- An adapter for signers behind HTTP (idea).
 - A ready-made GitHub Actions step (idea).
 - A first measured result for a real model, with the raw report (idea). It costs money, so it needs
   somebody who pays for the requests.

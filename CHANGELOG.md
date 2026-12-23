@@ -16,6 +16,6 @@ First version.
 - `signbait baselines` compares four built-in signers made of rules.
 - Signers can name the entries to sign, or hold the key and return signed entries.
 - `signbait` library, with parallel runs, for signers written in Rust and for scenarios of your own.
-- Adapters in JavaScript: a careful one, one that holds its key, and one for a Claude model that has not
-  been run with a real model.
+- Adapters in JavaScript: a careful one, one that holds its key, one for a local web service, and one for
+  a Claude model that has not been run with a real model.
 - Four test contracts and a testnet demo.
