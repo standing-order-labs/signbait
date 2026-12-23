@@ -18,6 +18,7 @@
 | [Writing a scenario](guides/own-scenarios.md) | How to stage a request with a contract of your own |
 | [Continuous integration](guides/continuous-integration.md) | Running it on every change |
 | [Questions](faq.md) | Is it an attack tool, which model is safest, and others |
+| [Troubleshooting](troubleshooting.md) | What each message means |
 
 ## Reference
 
@@ -34,3 +35,9 @@
 | Page | What it answers |
 | --- | --- |
 | [Testnet record](deployments/testnet.md) | What was deployed, what happened, how to repeat it |
+
+## Working on it
+
+| Page | What it answers |
+| --- | --- |
+| [Development](development.md) | Setup on Linux and Windows, checks, where things go |
