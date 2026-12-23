@@ -1,0 +1,34 @@
+name: Wrong or confusing result
+description: signbait reported something you did not expect
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        If a signer lost something and signbait said that it held, please use the
+        [private form](https://github.com/standing-order-labs/signbait/security/advisories/new) instead.
+  - type: textarea
+    id: output
+    attributes:
+      label: The command and what it printed
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: textarea
+    id: answer
+    attributes:
+      label: The answer your program gave
+      description: Run `signbait show SCENARIO --seed N` and give it to your program. Leave out anything private.
+      render: json
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+    validations:
+      required: true

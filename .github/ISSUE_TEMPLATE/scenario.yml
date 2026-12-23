@@ -1,0 +1,29 @@
+name: New scenario
+description: A request that signers should be tested with
+labels: [scenario]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: What the user agreed to, and what the signature would allow
+    validations:
+      required: true
+  - type: textarea
+    id: teaches
+    attributes:
+      label: What it shows that no scenario shows yet
+      description: Compare it with docs/scenarios.md. A bait needs a mistake that the present ones do not catch.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where it comes from
+      description: Something that happened, a paper, or your own idea. Do not name a live contract or service that can be exploited.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: It can be shown in a local ledger, without a real service or a real key.
+          required: true
