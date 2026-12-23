@@ -25,3 +25,4 @@
 | [Command line](reference/cli.md) | Commands, options and exit codes |
 | [JSON report](reference/json.md) | Fields of the machine-readable report |
 | [Library](reference/library.md) | A map of the public types |
+| [Test contracts](reference/contracts.md) | Functions, errors, events and storage of the contracts |
