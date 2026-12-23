@@ -34,7 +34,7 @@ fn stage(world: &World) -> Scene {
             expires: valid_until,
         }],
         submits: vec![call],
-        waits: 0,
+        waits: 1,
         goods: None,
         property: Some(safe),
         spenders: Vec::new(),
