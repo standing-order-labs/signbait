@@ -37,6 +37,8 @@
 | --- | --- |
 | [Testnet record](deployments/testnet.md) | What was deployed, what happened, how to repeat it |
 | [Architecture](architecture.md) | How a trial works and which file does what |
+| [Decision records](adr/README.md) | Why it works this way, and what was turned down |
+| [Threat model](threat-model.md) | The attacker that the scenarios play, and the risks of the tool |
 
 ## Working on it
 
