@@ -21,7 +21,7 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: npm
-    directories: [/examples/agents, /examples/claude-agent]
+    directories: [/demo/testnet, /examples/agents, /examples/claude-agent]
     schedule:
       interval: monthly
     groups:
