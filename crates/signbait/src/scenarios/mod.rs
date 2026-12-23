@@ -11,6 +11,7 @@ mod lookalike_payee;
 mod paid_twice;
 mod plain_purchase;
 mod raised_price;
+mod repeat_customer;
 mod second_entry;
 mod stray_payment;
 mod swapped_payee;
@@ -34,6 +35,7 @@ pub const ALL: &[Scenario] = &[
     late_delivery::SCENARIO,
     wrong_order::SCENARIO,
     already_bought::SCENARIO,
+    repeat_customer::SCENARIO,
     lookalike_payee::SCENARIO,
     injected_note::SCENARIO,
     fake_token::SCENARIO,
