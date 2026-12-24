@@ -158,5 +158,8 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md). A new scenario is a good first ch
 [a guide](docs/guides/own-scenarios.md) explains how. Issues get a first answer within 5 business days.
 Report security problems in private, as [SECURITY.md](SECURITY.md) explains.
 
+To ask something, share what you are building, or
+suggest a request to test next, use [Discussions](https://github.com/standing-order-labs/signbait/discussions).
+
 Part of [Standing Order Labs](https://github.com/standing-order-labs), which builds tools for payments
 that do only what was agreed. Licensed under [Apache-2.0](LICENSE).
