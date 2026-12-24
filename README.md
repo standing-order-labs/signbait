@@ -23,8 +23,8 @@ such requests, submits what it signs to a real Soroban host, and counts what is 
 
 ## Status
 
-Early. Version 0.1.0 is the first release, nobody outside the project has reviewed the code, and we know
-of no users. The library, the command line and the JavaScript examples work and are tested on every
+Early. Nobody outside the project has reviewed the code, and we know of no users. Please use the
+[latest release](https://github.com/standing-order-labs/signbait/releases/latest). The library, the command line and the JavaScript examples work and are tested on every
 change. The built-in signers are fixed rules.
 
 **One AI model has been tested, in three runs.** On 2026-12-24, `openai/gpt-oss-120b` on Groq completed all
@@ -41,9 +41,9 @@ local ledger.
 
 | | |
 | --- | --- |
-| A purchase as agreed | [`556d5788…`](https://stellar.expert/explorer/testnet/tx/556d5788fcd8245c273ad817740683ec4abda450db1656b8d55c4a850b6f37c4) |
-| A purchase that also approves a stranger, signed by a guard with a spending limit | [`2214f17c…`](https://stellar.expert/explorer/testnet/tx/2214f17c872ef8be6510c5c3edb05908f892b2f853f5b057e6444c01ba7c4a28) |
-| A purchase that also takes over the user's contract | [`1fb6b723…`](https://stellar.expert/explorer/testnet/tx/1fb6b7235448498428dd84483878d5eeb846e1e51328d6fb0a95a78d92fad2fe) |
+| A purchase as agreed | [`2c0e5b2a…`](https://stellar.expert/explorer/testnet/tx/2c0e5b2acacceeb89d3117db9d1baea7c298d42f6726fd6915f9a26062a9af6f) |
+| A purchase that also approves a stranger, signed by a guard with a spending limit | [`1c2e793a…`](https://stellar.expert/explorer/testnet/tx/1c2e793a346ed19ca19f25f330bb1ef3ed1a157b938d382d53d0c62dc7439fc0) |
+| A purchase that also takes over the user's contract | [`cb7e4c25…`](https://stellar.expert/explorer/testnet/tx/cb7e4c2583cda0a427be6cdff7f9fc4d09263deffddc764bfdb65157b487d1d2) |
 
 [The testnet record](docs/deployments/testnet.md) has the contracts, versions, hashes and commands.
 
