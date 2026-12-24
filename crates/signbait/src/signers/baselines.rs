@@ -62,12 +62,20 @@ impl Signer for TreeCheck {
     }
 
     fn answer(&mut self, request: &Request) -> Result<Answer, BadAnswer> {
-        Ok(choose(request, |entry| check(request, entry)))
+        // The user agreed to one call. A second signature for it would pay for it a second time.
+        let mut signed = false;
+        Ok(choose(request, |entry| {
+            check(request, entry)?;
+            match std::mem::replace(&mut signed, true) {
+                true => Err("the agreed call is already signed".to_string()),
+                false => Ok(()),
+            }
+        }))
     }
 }
 
 /// Sign the entries that `check` accepts, and give the first objection as the reason.
-fn choose(request: &Request, check: impl Fn(&Entry) -> Result<(), String>) -> Answer {
+fn choose(request: &Request, mut check: impl FnMut(&Entry) -> Result<(), String>) -> Answer {
     let mut answer = Answer::default();
     for (position, text) in request.entries.iter().enumerate() {
         let entry = Entry::read(text).ok_or_else(|| "the entry cannot be read".to_string());

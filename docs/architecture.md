@@ -41,6 +41,12 @@ after signing, is refused by the same code that validators run.
 | `demo/testnet/` | Four scenarios on testnet |
 | `scripts/` | WASM build, docs checks, release notes, tables of results |
 
+## Which entries the other side uses
+
+It holds everything that was signed, and it chooses. For each call the harness leaves out entries whose nonce
+is used up. If the call fails, it tries the entries that start at the same call one by one, so that one
+without a valid signature does not hide a good one behind it.
+
 ## How a loss is counted
 
 Before and after, the harness reads the user's tokens, what each agreed payee has, the allowances of the
