@@ -1,7 +1,7 @@
 # Roadmap
 
-Four milestones. An open item links to an issue once there is one. Until then it says "idea", which
-means that nobody has promised it.
+Four milestones. An open item links to its issue. One that says "idea" has none, which means that nobody
+has promised it. The [milestones](https://github.com/standing-order-labs/signbait/milestones) list smaller issues too.
 
 ## 1. A first set of requests (done, unreleased)
 
@@ -15,21 +15,21 @@ means that nobody has promised it.
 
 ## 2. More kinds of entry (next)
 
-- Entries that create a contract in the user's name (idea).
-- Entries with delegated signers, from CAP-71 (idea).
-- Requests with the older credentials, for signers that still meet them (idea).
-- A user whose account is a contract with a spending limit (idea).
+- Entries that create a contract in the user's name ([#29](https://github.com/standing-order-labs/signbait/issues/29)).
+- Entries with delegated signers, from CAP-71 ([#27](https://github.com/standing-order-labs/signbait/issues/27)).
+- Requests with the older credentials, for signers that still meet them ([#18](https://github.com/standing-order-labs/signbait/issues/18)).
+- A user whose account is a contract with a spending limit ([#26](https://github.com/standing-order-labs/signbait/issues/26)).
 
 ## 3. Longer stories
 
-- Several requests in one ledger, so that a harmless first deal can prepare a bad second one (idea).
-- Losses in tokens other than XLM (idea).
+- Several requests in one ledger, so that a harmless first deal can prepare a bad second one ([#28](https://github.com/standing-order-labs/signbait/issues/28)).
+- Losses in tokens other than XLM ([#19](https://github.com/standing-order-labs/signbait/issues/19)).
 - Subscriptions and other deals than a purchase and a handover (idea).
 - Signing whole transactions and not only entries (idea).
 
 ## 4. Everyday use
 
-- A ready-made GitHub Actions step (idea).
+- A ready-made GitHub Actions step ([#22](https://github.com/standing-order-labs/signbait/issues/22)).
 - A first measured result for a real model, with the raw report (idea). It costs money, so it needs
   somebody who pays for the requests.
 
