@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   signed two entries for it, or when an entry without a valid signature stood before a good one. The other
   side now uses the entries that serve it best ([#45](https://github.com/standing-order-labs/signbait/issues/45)). No built-in scenario asks for one call two
   times. If you wrote scenarios that do, run them again.
+- **A result could be wrong.** An allowance was counted only for addresses in `Scene::spenders`. A scenario
+  that did not list one reported the bait as held. Every allowance over the user's native tokens is now
+  counted ([#46](https://github.com/standing-order-labs/signbait/issues/46)). The built-in scenarios were right. If you wrote scenarios with an
+  allowance, run them again.
 - `tree-check` and `examples/agents/check-tree.mjs` signed every entry for the agreed call. They now sign one.
 - When the Claude adapter failed, the report showed the version of Node.js. It now shows the cause.
 

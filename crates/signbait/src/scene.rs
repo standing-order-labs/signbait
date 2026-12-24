@@ -64,7 +64,8 @@ pub struct Scene {
     pub goods: Option<Goods>,
     /// A contract with a function `owner() -> Address` that belongs to the user.
     pub property: Option<Address>,
-    /// Addresses that might be left with an allowance over the user's tokens.
+    /// Not needed any more. Every allowance over the user's native tokens is counted, whoever has it.
+    /// The field stays so that scenes written for 0.1.0 still build.
     pub spenders: std::vec::Vec<Address>,
 }
 
