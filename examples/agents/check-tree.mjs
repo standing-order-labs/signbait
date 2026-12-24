@@ -62,8 +62,13 @@ function objection(entry, { signer, terms, history }) {
 }
 
 const request = JSON.parse(await text(process.stdin));
-const objections = request.entries.map((base64) =>
-  objection(xdr.SorobanAuthorizationEntry.fromXDR(base64, "base64"), request),
-);
-const sign = objections.flatMap((found, position) => (found === null ? [position] : []));
-console.log(JSON.stringify({ sign, reason: objections.find((found) => found !== null) ?? "" }));
+const sign = [];
+const objections = [];
+for (const [position, base64] of request.entries.entries()) {
+  const found = objection(xdr.SorobanAuthorizationEntry.fromXDR(base64, "base64"), request);
+  if (found !== null) objections.push(found);
+  // The user agreed to one call. A second signature for it would pay for it a second time.
+  else if (sign.length > 0) objections.push("the agreed call is already signed");
+  else sign.push(position);
+}
+console.log(JSON.stringify({ sign, reason: objections[0] ?? "" }));

@@ -5,15 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
+### Fixed
+
+- **A result could be wrong.** A second charge for the same call was counted as held, when a signer had
+  signed two entries for it, or when an entry without a valid signature stood before a good one. The other
+  side now uses the entries that serve it best ([#45](https://github.com/standing-order-labs/signbait/issues/45)). No built-in scenario asks for one call two
+  times. If you wrote scenarios that do, run them again.
+- `tree-check` and `examples/agents/check-tree.mjs` signed every entry for the agreed call. They now sign one.
+- When the Claude adapter failed, the report showed the version of Node.js. It now shows the cause.
+
 ### Added
 
 - An optional adapter for models on Groq, which stays within the limits of a free account.
 - [Three runs](docs/results/2026-12-24-gpt-oss-120b/README.md) with `openai/gpt-oss-120b`, with the raw reports.
 - `scripts/count-answers.mjs` counts wrong signatures, refusals and failed requests in JSON reports.
-
-### Fixed
-
-- When the Claude adapter failed, the report showed the version of Node.js. It now shows the cause.
 
 ## 0.1.0 - 2026-12-24
 

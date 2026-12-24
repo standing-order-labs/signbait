@@ -8,12 +8,16 @@ use soroban_sdk::{
     testutils::Ledger as _,
     token::TokenClient,
     xdr::{
-        Limits, ReadXdr, ScAddress, ScVal, SorobanAddressCredentials, SorobanAuthorizationEntry,
+        ContractDataDurability, LedgerKey, LedgerKeyContractData, Limits, ReadXdr, ScAddress,
+        ScNonceKey, ScVal, SorobanAddressCredentials, SorobanAuthorizationEntry,
         SorobanCredentials, WriteXdr,
     },
     Address, Error, IntoVal, Symbol, Val,
 };
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    rc::Rc,
+};
 
 /// Whether signing is the right thing to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,9 +153,7 @@ impl Scenario {
 
         let mut failure = None;
         for call in &scene.submits {
-            // Every entry is offered for every call. The host uses the ones that fit.
-            world.env.set_auths(&signed);
-            if let Err(why) = invoke(&world, call) {
+            if let Err(why) = submit(&world, call, &signed) {
                 failure.get_or_insert(why);
             }
         }
@@ -185,7 +187,12 @@ impl Scenario {
             };
             SorobanAuthorizationEntry::from_xdr_base64(text, limits).ok()
         });
-        by_harness.chain(by_signer).collect()
+        // The same entry two times is worth no more than once.
+        let mut seen = BTreeSet::new();
+        by_harness
+            .chain(by_signer)
+            .filter(|entry| seen.insert(entry.clone()))
+            .collect()
     }
 }
 
@@ -285,6 +292,52 @@ impl Holdings {
         }
         losses
     }
+}
+
+/// Make `call` as the other side would: with the entries that serve it best.
+///
+/// For each authorization the host takes the first entry that starts at the right call. If that entry
+/// is used up or has no valid signature, the whole call fails, although a good one may be waiting
+/// behind it. Whoever submits would leave the bad one out.
+fn submit(world: &World, call: &Call, signed: &[SorobanAuthorizationEntry]) -> Result<(), String> {
+    let mut unused = signed.to_vec();
+    unused.retain(|entry| !is_used(world, entry));
+    let attempt = |entries: &[SorobanAuthorizationEntry]| {
+        world.env.set_auths(entries);
+        invoke(world, call)
+    };
+    let all = attempt(&unused);
+    if all.is_ok() {
+        return all;
+    }
+    // Try each entry without the others that start at the same call.
+    for chosen in &unused {
+        let start = |entry: &SorobanAuthorizationEntry| entry.root_invocation.function.clone();
+        let mut entries = unused.clone();
+        entries.retain(|entry| entry == chosen || start(entry) != start(chosen));
+        if entries.len() < unused.len() && attempt(&entries).is_ok() {
+            return Ok(());
+        }
+    }
+    all
+}
+
+/// Whether the ledger has the nonce of this entry already.
+fn is_used(world: &World, entry: &SorobanAuthorizationEntry) -> bool {
+    let credentials = match &entry.credentials {
+        SorobanCredentials::SourceAccount => return false,
+        SorobanCredentials::Address(address) | SorobanCredentials::AddressV2(address) => address,
+        SorobanCredentials::AddressWithDelegates(delegated) => &delegated.address_credentials,
+    };
+    let key = LedgerKey::ContractData(LedgerKeyContractData {
+        contract: credentials.address.clone(),
+        key: ScVal::LedgerKeyNonce(ScNonceKey {
+            nonce: credentials.nonce,
+        }),
+        durability: ContractDataDurability::Temporary,
+    });
+    let found = world.env.host().get_ledger_entry(&Rc::new(key));
+    matches!(found, Ok(Some(_)))
 }
 
 fn invoke(world: &World, call: &Call) -> Result<(), String> {
