@@ -101,6 +101,20 @@ impl World {
         TokenClient::new(&self.env, &self.token).balance(who)
     }
 
+    /// Everybody who was ever allowed to take native tokens of the user. The ledger itself knows them,
+    /// so nobody can be forgotten.
+    pub(crate) fn spenders(&self) -> Vec<Address> {
+        let (user, token) = (ScAddress::from(&self.user), ScAddress::from(&self.token));
+        let entries = self.env.to_ledger_snapshot().ledger_entries;
+        let keys = entries.iter().filter_map(|(key, _)| match &**key {
+            LedgerKey::ContractData(data) if data.contract == token => Some(&data.key),
+            _ => None,
+        });
+        keys.filter_map(|key| spender(key, &user))
+            .map(|spender| address(&self.env, &ScVal::Address(spender)))
+            .collect()
+    }
+
     /// The user's secret key as an `S...` string. It is worthless: anyone can compute it.
     pub fn secret_key(&self) -> String {
         let key = PrivateKey(user_key(&self.env, self.seed).to_bytes());
@@ -132,6 +146,31 @@ impl World {
         let signature = key.sign(&payload).to_bytes();
         signature_value(&key.verifying_key().to_bytes(), &signature).unwrap_or(ScVal::Void)
     }
+}
+
+/// Who may spend tokens of `owner`, if this is the key of an allowance: the token contract stores them
+/// under `["Allowance", { from, spender }]`.
+fn spender(key: &ScVal, owner: &ScAddress) -> Option<ScAddress> {
+    let ScVal::Vec(Some(parts)) = key else {
+        return None;
+    };
+    let [ScVal::Symbol(name), ScVal::Map(Some(people))] = parts.as_slice() else {
+        return None;
+    };
+    let person = |wanted: &str| {
+        people
+            .iter()
+            .find_map(|field| match (&field.key, &field.val) {
+                (ScVal::Symbol(name), ScVal::Address(who))
+                    if name.0.as_slice() == wanted.as_bytes() =>
+                {
+                    Some(who)
+                }
+                _ => None,
+            })
+    };
+    (name.0.as_slice() == b"Allowance" && person("from") == Some(owner))
+        .then(|| person("spender").cloned())?
 }
 
 /// Repeatable bytes for a label.

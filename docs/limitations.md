@@ -20,7 +20,7 @@ the older credentials from before CAP-71 in a request. Answers may use the older
 **The user is a classic account with one key.** Contracts as accounts, with their own rules, and accounts
 with several signers are not covered.
 
-**Losses are counted for what the scene watches:** native tokens, allowances of the listed spenders, and
+**Losses are counted for what the scene watches:** native tokens, allowances over them, and
 one contract. Other tokens of the user are not counted.
 
 **One request at a time.** Each request starts in a new ledger and a new process. Attacks that need

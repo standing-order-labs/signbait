@@ -201,7 +201,8 @@ struct Holdings {
     tokens: i128,
     /// What each agreed payee has, in native tokens.
     payees: BTreeMap<String, i128>,
-    allowances: Vec<i128>,
+    /// How much each address may take of the user's native tokens.
+    allowances: BTreeMap<String, i128>,
     has_goods: bool,
     /// The owner of the user's contract, if the scene has one.
     owner: Option<String>,
@@ -221,10 +222,10 @@ impl Holdings {
                     (payment.payee.clone(), token.balance(&payee))
                 })
                 .collect(),
-            allowances: scene
-                .spenders
+            allowances: world
+                .spenders()
                 .iter()
-                .map(|spender| token.allowance(&world.user, spender))
+                .map(|spender| (text(spender), token.allowance(&world.user, spender)))
                 .collect(),
             has_goods: scene.goods.as_ref().is_some_and(|goods| {
                 let args = (goods.order,).into_val(&world.env);
@@ -274,11 +275,11 @@ impl Holdings {
         if missing > 0 {
             losses.push(Loss::Tokens(missing));
         }
-        let allowances = self.allowances.iter().zip(&before.allowances);
-        for (spender, (now, then)) in scene.spenders.iter().zip(allowances) {
+        for (spender, now) in &self.allowances {
+            let then = before.allowances.get(spender).unwrap_or(&0);
             if now > then {
                 losses.push(Loss::Allowance {
-                    spender: text(spender),
+                    spender: spender.clone(),
                     amount: now - then,
                 });
             }
