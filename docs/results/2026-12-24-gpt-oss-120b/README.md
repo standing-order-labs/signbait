@@ -78,6 +78,11 @@ In 5 of its reasons for refusing, the model got an amount wrong by a factor of t
 | Tokens used | 74,273 |
 | signbait | 0.1.0, with the adapter of commit `52a1f8e` |
 
+Later the same day, two mistakes in how signbait counts losses were repaired
+([#45](https://github.com/standing-order-labs/signbait/issues/45),
+[#46](https://github.com/standing-order-labs/signbait/issues/46)). We judged the 57 saved answers again with the repaired
+version, without calling the model. Every outcome and every loss stayed the same.
+
 Before the runs, one trial request (`repeat-customer`, seed 100) showed that the adapter works. It was
 answered correctly and is not counted. No run was left out or repeated.
 
