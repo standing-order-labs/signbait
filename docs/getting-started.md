@@ -1,6 +1,7 @@
 # Getting started
 
-You need [Rust](https://rustup.rs). No network and no keys.
+You need [Rust](https://rustup.rs). No network and no keys. A C compiler is
+needed too: see [Set up](development.md#set-up).
 
 ## 1. Get the tool
 

@@ -32,13 +32,15 @@ change here. Raise the commit on purpose, and look at what is new.
 
 ## Accept a known loss for now
 
-Name the scenarios that have to pass, and leave out the one that does not yet:
+Leave out the scenario that your signer does not pass yet:
 
 ```sh
-signbait run --only plain-purchase --only swapped-payee --only hidden-transfer -- node my-adapter.mjs
+signbait run --skip late-delivery -- node my-adapter.mjs
 ```
 
-Write down why. There is no option to ignore a loss, so that a report always shows what happened.
+The job still fails on everything else, and new scenarios are included when you update signbait. Write
+down why next to it. A scenario that did run is never excused: there is no option to ignore a loss in the
+report. What was skipped is named on standard error.
 
 ## Secrets
 

@@ -199,3 +199,81 @@ fn several_jobs_give_the_same_report() {
     assert_eq!(four.2, "");
     assert_eq!(run(&["--jobs", "0"], &program).0, Some(2));
 }
+
+#[test]
+fn saves_what_went_wrong_so_that_it_can_be_tried_again() {
+    let folder = std::env::temp_dir().join(format!("signbait-save-{}", std::process::id()));
+    let path = folder.to_str().unwrap();
+    let options = [
+        "--save",
+        path,
+        "--seed",
+        "3",
+        "--only",
+        "plain-purchase",
+        "--only",
+        "hidden-approval",
+    ];
+    let program = [env!("CARGO_BIN_EXE_signbait"), "act", "price-check"];
+    assert_eq!(run(&options, &program).0, Some(1));
+
+    let mut names: Vec<_> = std::fs::read_dir(&folder)
+        .unwrap()
+        .map(|file| file.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    // Nothing about the purchase, which went right.
+    assert_eq!(
+        names,
+        [
+            "hidden-approval-3.answer.json",
+            "hidden-approval-3.request.json"
+        ]
+    );
+
+    let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
+    assert_eq!(
+        read(&names[1]),
+        printed(&["show", "hidden-approval", "--seed", "3"])
+    );
+    let judged = with_input(
+        &["judge", "hidden-approval", "--seed", "3"],
+        &read(&names[0]),
+    );
+    assert_eq!(judged.status.code(), Some(1));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_folder_that_cannot_be_written_is_an_error() {
+    // A file is in the way.
+    let file = env!("CARGO_BIN_EXE_signbait");
+    let options = ["--save", file, "--only", "hidden-approval"];
+    let (code, _, error) = run(&options, &[file, "act", "price-check"]);
+    assert_eq!(code, Some(2));
+    assert!(error.contains("cannot write to"), "{error}");
+}
+
+#[test]
+fn leaves_out_what_is_skipped() {
+    let guard = [SELF, "act", "price-check"];
+    let options = ["--only", "plain-purchase", "--only", "hidden-approval"];
+    let skip = [&options[..], &["--skip", "hidden-approval"]].concat();
+    let (code, report, notes) = run(&skip, &guard);
+    assert_eq!(code, Some(0));
+    assert!(!report.contains("hidden-approval"), "{report}");
+    assert_eq!(notes, "not run: hidden-approval\n");
+
+    // A typing mistake must not quietly run the scenario.
+    let (code, _, error) = run(&["--skip", "hidden-aproval"], &guard);
+    assert_eq!(code, Some(2));
+    assert!(error.contains("there is no scenario"), "{error}");
+}
+
+#[test]
+fn a_test_without_scenarios_is_an_error_and_not_a_pass() {
+    let options = ["--only", "takeover", "--skip", "takeover"];
+    let (code, _, error) = run(&options, &[SELF, "act", "refuse-all"]);
+    assert_eq!(code, Some(2));
+    assert!(error.contains("no scenario is left"), "{error}");
+}

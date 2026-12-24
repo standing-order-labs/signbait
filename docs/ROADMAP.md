@@ -8,6 +8,7 @@ means that nobody has promised it.
 - Nineteen scenarios, four of them honest, judged by a local ledger with real signatures.
 - Signers in any language, through standard input and output.
 - Several requests at the same time, and an adapter for signers behind HTTP.
+- Failures saved to files, to try them again.
 - Text, JSON and Markdown reports, and four built-in signers to compare with.
 - Examples in JavaScript, a scenario with a contract of its own, and a testnet demo.
 - An adapter for a Claude model, untested with a real one.

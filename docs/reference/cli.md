@@ -35,10 +35,12 @@ and with `SIGNBAIT_SECRET_KEY` set.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--only SCENARIO` | all | Run this one. Repeat it for more |
+| `--skip SCENARIO` | none | Leave this one out. Repeat it for more |
 | `--seed N` | 0 | Decides the addresses, the keys and the ids |
 | `--repeat N` | 1 | Ask everything this many times, with seeds N, N+1 and so on. For programs that do not always give the same answer |
 | `--timeout SECONDS` | 60 | For each answer. The program is stopped when the time is up |
 | `--jobs N` | 1 | Put this many requests before the program at the same time. For slow programs |
+| `--save FOLDER` | | Write the request and the answer of every failure into this folder, to [try one again](../guides/testing-your-signer.md#try-a-failure-again) |
 | `--format FORMAT` | `text` | `text`, `json` ([fields](json.md)) or `markdown` |
 
 In a terminal, a counter on standard error shows how many requests are done.

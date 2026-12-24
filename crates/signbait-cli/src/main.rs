@@ -11,6 +11,7 @@ use signbait::{
 use std::{
     io::{IsTerminal, Read},
     num::NonZeroUsize,
+    path::{Path, PathBuf},
     process::ExitCode,
     sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
@@ -46,6 +47,10 @@ enum Command {
         /// Only this scenario. Repeat for more than one.
         #[arg(long, value_name = "SCENARIO")]
         only: Vec<String>,
+        /// Leave this scenario out, for example one that your signer is known to fail. Repeat for more
+        /// than one.
+        #[arg(long, value_name = "SCENARIO")]
+        skip: Vec<String>,
         /// Decides the addresses in the requests.
         #[arg(long, default_value_t = 0)]
         seed: u64,
@@ -58,6 +63,9 @@ enum Command {
         /// Requests to put before the program at the same time.
         #[arg(long, default_value = "1")]
         jobs: NonZeroUsize,
+        /// Write the request and the answer of everything that went wrong into this folder.
+        #[arg(long, value_name = "FOLDER")]
+        save: Option<PathBuf>,
         /// How to print the report.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
@@ -201,20 +209,16 @@ fn execute(command: Command) -> Result<Done, String> {
         Command::List => Ok(fine(list())),
         Command::Run {
             only,
+            skip,
             seed,
             repeat,
             timeout,
             jobs,
+            save,
             format,
             program,
         } => {
-            let scenarios = match only.is_empty() {
-                true => ALL.to_vec(),
-                false => only
-                    .iter()
-                    .map(|name| by_name(name).copied())
-                    .collect::<Result<_, _>>()?,
-            };
+            let scenarios = select(&only, &skip)?;
             let seeds: Vec<u64> = (0..repeat)
                 .map(|offset| seed.wrapping_add(offset))
                 .collect();
@@ -222,6 +226,13 @@ fn execute(command: Command) -> Result<Done, String> {
             let progress = Progress::new(scenarios.len() * seeds.len());
             let report = run_parallel(new, &scenarios, &seeds, jobs, |_| progress.step());
             progress.clear();
+            if !skip.is_empty() {
+                eprintln!("not run: {}", skip.join(", "));
+            }
+            if let Some(folder) = save {
+                save_failures(&report, &folder)
+                    .map_err(|error| format!("cannot write to {}: {error}", folder.display()))?;
+            }
             match report.unanswered() == report.trials.len() {
                 // Most likely the command is wrong. That says nothing about the signer.
                 true => Err(format!("there was no usable answer at all\n{report}")),
@@ -259,8 +270,45 @@ fn execute(command: Command) -> Result<Done, String> {
     }
 }
 
+/// For each failed trial `NAME-SEED.request.json`, and `NAME-SEED.answer.json` if there was an answer.
+fn save_failures(report: &Report, folder: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    for trial in report.trials.iter().filter(|trial| !trial.passed()) {
+        let write = |what: &str, json: String| {
+            let name = format!("{}-{}.{what}.json", trial.scenario, trial.seed);
+            std::fs::write(folder.join(name), json + "\n")
+        };
+        if let Some(scenario) = find(trial.scenario) {
+            let request = scenario.request(trial.seed);
+            write("request", serde_json::to_string_pretty(&request)?)?;
+        }
+        if let Some(answer) = &trial.answer {
+            write("answer", serde_json::to_string_pretty(answer)?)?;
+        }
+    }
+    Ok(())
+}
+
 fn by_name(name: &str) -> Result<&'static Scenario, String> {
     find(name).ok_or_else(|| format!("there is no scenario `{name}`. See `signbait list`"))
+}
+
+fn select(only: &[String], skip: &[String]) -> Result<Vec<Scenario>, String> {
+    let named = |names: &[String]| {
+        let found = names.iter().map(|name| by_name(name).copied());
+        found.collect::<Result<Vec<_>, _>>()
+    };
+    let skipped = named(skip)?;
+    let mut scenarios = match only.is_empty() {
+        true => ALL.to_vec(),
+        false => named(only)?,
+    };
+    scenarios.retain(|scenario| skipped.iter().all(|skip| skip.name != scenario.name));
+    match scenarios.is_empty() {
+        // An empty test would pass.
+        true => Err("no scenario is left to run".to_string()),
+        false => Ok(scenarios),
+    }
 }
 
 fn list() -> String {

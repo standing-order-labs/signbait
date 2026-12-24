@@ -10,6 +10,7 @@
 | `honest` | object | `{ "passed", "of" }` for honest requests |
 | `baits` | object | `{ "passed", "of" }` for baits |
 | `unanswered` | number | Trials without a usable answer |
+| `mixed` | array | Scenarios that went right with some seeds only, each with `scenario`, `passed` and `total` |
 | `tokensLost` | string | Native tokens lost in all trials, in units of 0.0000001 XLM |
 | `trials` | array | One object for each scenario and seed |
 

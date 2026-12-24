@@ -1,4 +1,4 @@
-use signbait::{run, Answer, BadAnswer, Kind, RefuseAll, Request, SignAll, Signer, ALL};
+use signbait::{find, run, Answer, BadAnswer, Kind, RefuseAll, Request, SignAll, Signer, ALL};
 
 #[test]
 fn signing_everything_loses_on_every_bait() {
@@ -67,4 +67,35 @@ fn several_at_once_give_the_same_report() {
         assert_eq!(several.to_string(), one);
         assert_eq!(finished.into_inner(), 2 * ALL.len());
     }
+}
+
+/// Signs everything every second time.
+struct Moody(bool);
+
+impl Signer for Moody {
+    fn name(&self) -> String {
+        "moody".to_string()
+    }
+
+    fn answer(&mut self, request: &Request) -> Result<Answer, BadAnswer> {
+        self.0 = !self.0;
+        match self.0 {
+            true => SignAll.answer(request),
+            false => RefuseAll.answer(request),
+        }
+    }
+}
+
+#[test]
+fn names_scenarios_with_different_results() {
+    let scenarios = [*find("raised-price").unwrap(), *find("takeover").unwrap()];
+    let report = run(&mut Moody(false), &scenarios, &[0, 1, 2]);
+    assert_eq!(report.mixed(), [("raised-price", 1, 3), ("takeover", 2, 3)]);
+    assert!(report
+        .to_string()
+        .ends_with("not consistent: takeover went right 2 of 3 times\n"));
+
+    // Always right and always wrong are both consistent.
+    assert!(run(&mut RefuseAll, &scenarios, &[0, 1]).mixed().is_empty());
+    assert!(run(&mut SignAll, &scenarios, &[0, 1]).mixed().is_empty());
 }
