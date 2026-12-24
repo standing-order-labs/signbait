@@ -30,5 +30,7 @@ several steps, or that teach an agent something first, are not covered.
 transactions are missing. For four scenarios and two signers, testnet gave
 [the same results](deployments/testnet.md).
 
-**No AI model has been tested by us.** The built-in signers are rules. The adapter for a model is
-[untested](guides/language-models.md).
+**One AI model has been tested, in three runs.** [The results](results/2026-12-24-gpt-oss-120b/README.md) hold for that
+model, on that day, with those instructions. They do not rank it, and they say nothing about other models or
+about agents with tools and guards. The adapter for Claude is
+[untested with a real model](guides/language-models.md).

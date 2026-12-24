@@ -14,7 +14,7 @@
 | Page | What it answers |
 | --- | --- |
 | [Testing your signer](guides/testing-your-signer.md) | How to connect a program, a key holder or a wallet |
-| [Testing a language model](guides/language-models.md) | The optional, untested adapter, and how to report a result |
+| [Testing a language model](guides/language-models.md) | The two optional adapters, and how to report a result |
 | [Writing a scenario](guides/own-scenarios.md) | How to stage a request with a contract of your own |
 | [Continuous integration](guides/continuous-integration.md) | Running it on every change |
 | [Questions](faq.md) | Is it an attack tool, which model is safest, and others |
@@ -36,6 +36,7 @@
 | Page | What it answers |
 | --- | --- |
 | [Testnet record](deployments/testnet.md) | What was deployed, what happened, how to repeat it |
+| [gpt-oss-120b on Groq](results/2026-12-24-gpt-oss-120b/README.md) | What one AI model did in three runs, with the raw reports |
 | [Architecture](architecture.md) | How a trial works and which file does what |
 | [Decision records](adr/README.md) | Why it works this way, and what was turned down |
 | [Threat model](threat-model.md) | The attacker that the scenarios play, and the risks of the tool |

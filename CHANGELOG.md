@@ -5,7 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- An optional adapter for models on Groq, which stays within the limits of a free account.
+- [Three runs](docs/results/2026-12-24-gpt-oss-120b/README.md) with `openai/gpt-oss-120b`, with the raw reports.
+- `scripts/count-answers.mjs` counts wrong signatures, refusals and failed requests in JSON reports.
 
 ## 0.1.0 - 2026-12-24
 
