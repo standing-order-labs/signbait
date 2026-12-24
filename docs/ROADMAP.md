@@ -3,7 +3,7 @@
 Four milestones. An open item links to its issue. One that says "idea" has none, which means that nobody
 has promised it. The [milestones](https://github.com/standing-order-labs/signbait/milestones) list smaller issues too.
 
-## 1. A first set of requests (done, unreleased)
+## 1. A first set of requests (done, 0.1.0)
 
 - Nineteen scenarios, four of them honest, judged by a local ledger with real signatures.
 - Signers in any language, through standard input and output.

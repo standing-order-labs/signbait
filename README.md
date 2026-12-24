@@ -23,7 +23,7 @@ such requests, submits what it signs to a real Soroban host, and counts what is 
 
 ## Status
 
-Early. Version 0.1.0 is not released yet, nobody outside the project has reviewed the code, and we know
+Early. Version 0.1.0 is the first release, nobody outside the project has reviewed the code, and we know
 of no users. The library, the command line and the JavaScript examples work and are tested on every
 change. **No AI model has been tested.** The built-in signers are fixed rules, and the adapter for a
 model has only been run against a fake server.
