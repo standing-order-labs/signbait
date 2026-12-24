@@ -277,3 +277,8 @@ fn a_test_without_scenarios_is_an_error_and_not_a_pass() {
     assert_eq!(code, Some(2));
     assert!(error.contains("no scenario is left"), "{error}");
 }
+
+#[test]
+fn goes_by_the_name_that_people_type() {
+    assert!(printed(&["--version"]).starts_with("signbait 0."));
+}

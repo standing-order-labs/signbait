@@ -21,7 +21,7 @@ use std::{
 ///
 /// Everything runs in a local test ledger with throwaway keys. No network is used.
 #[derive(Parser)]
-#[command(version)]
+#[command(name = "signbait", version)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
