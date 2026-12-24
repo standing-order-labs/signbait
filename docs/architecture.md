@@ -39,7 +39,7 @@ after signing, is refused by the same code that validators run.
 | `contracts/` | The contracts that the scenarios use |
 | `examples/` | Adapters in JavaScript |
 | `demo/testnet/` | Four scenarios on testnet |
-| `scripts/` | WASM build, docs checks, release notes |
+| `scripts/` | WASM build, docs checks, release notes, tables of results |
 
 ## How a loss is counted
 

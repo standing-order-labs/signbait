@@ -30,8 +30,10 @@ has promised it. The [milestones](https://github.com/standing-order-labs/signbai
 ## 4. Everyday use
 
 - A ready-made GitHub Actions step ([#22](https://github.com/standing-order-labs/signbait/issues/22)).
-- A first measured result for a real model, with the raw report (idea). It costs money, so it needs
-  somebody who pays for the requests.
+- An adapter for models on Groq, and [a first result for a real model](results/2026-12-24-gpt-oss-120b/README.md) with the
+  raw reports (done, unreleased). It covers one model in three runs.
+- A first run of the adapter for Claude (idea). It costs money, so it needs somebody who pays for the
+  requests.
 
 ## Not planned
 

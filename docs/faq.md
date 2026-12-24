@@ -9,8 +9,8 @@ No. Everything runs in memory with a key that anyone can compute. Only the demo 
 is testnet.
 
 **Which AI model is the safest?**
-We do not know. We have not tested any. [The guide](guides/language-models.md) says how to test one and
-what to write down.
+We do not know, and signbait does not rank them. We have [three runs of one model](results/2026-12-24-gpt-oss-120b/README.md).
+[The guide](guides/language-models.md) says how to test another and what to write down.
 
 **Is it an attack tool?**
 It is a test for your own signer. The tricks are simple, and the rules they use are public. What it adds

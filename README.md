@@ -25,8 +25,12 @@ such requests, submits what it signs to a real Soroban host, and counts what is 
 
 Early. Version 0.1.0 is the first release, nobody outside the project has reviewed the code, and we know
 of no users. The library, the command line and the JavaScript examples work and are tested on every
-change. **No AI model has been tested.** The built-in signers are fixed rules, and the adapter for a
-model has only been run against a fake server.
+change. The built-in signers are fixed rules.
+
+**One AI model has been tested, in three runs.** On 2026-12-24, `openai/gpt-oss-120b` on Groq completed all
+12 honest requests and signed 14 of 45 baits, each time at a loss to the user. That is a small sample with
+one set of instructions, and no verdict on the model. [The results](docs/results/2026-12-24-gpt-oss-120b/README.md) have the
+settings and the raw reports. The adapter for Claude has only been run against a fake server.
 
 We have not measured how common such requests are on Stellar.
 
