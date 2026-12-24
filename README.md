@@ -4,6 +4,9 @@ Give a program that signs on Stellar honest and hostile requests, and see what i
 people who build wallets, payment services and agents that sign Soroban authorization entries.
 
 [![CI](https://github.com/standing-order-labs/signbait/actions/workflows/ci.yml/badge.svg)](https://github.com/standing-order-labs/signbait/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/standing-order-labs/signbait)](https://github.com/standing-order-labs/signbait/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Status: early, unaudited](https://img.shields.io/badge/status-early%20%C2%B7%20unaudited-orange)](#status)
 
 > **This is a defensive test harness.** It contains contracts that steal. They run in a local test ledger
 > or on testnet, with throwaway keys. Test your own signer, or one whose owner asked you to. Do not use
