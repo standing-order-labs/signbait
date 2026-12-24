@@ -31,7 +31,7 @@ asks again, up to three times. It never asks again after an answer.
 | `SIGNBAIT_GAP` | `6.5` | Seconds from one request to the next. The default is for 10 requests a minute |
 | `SIGNBAIT_LOG` | | A file that gets every call: status, tokens, answer and reasoning |
 
-Its errors begin with what went wrong. None of them counts as a decision by the model:
+The errors of both adapters begin with what went wrong. None of them counts as a decision by the model:
 
 | Error | Meaning |
 | --- | --- |

@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** How the errors of `examples/groq-agent/agent.mjs` begin. */
+/** How the errors of the two adapters for language models begin. */
 const FAILURES = ["rate limited", "request failed", "declined to answer", "unusable answer"];
 
 /** What happened in one trial, in words. */
