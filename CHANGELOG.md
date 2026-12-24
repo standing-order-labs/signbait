@@ -5,17 +5,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.1 - 2026-12-24
+
+This version repairs two mistakes that could make an unsafe signer look safe.
+
+**Which results of 0.1.0 could be wrong:** a bait could be reported as `held` although the user would have lost
+something, in these cases:
+
+- The signer returned entries in `signed`, and an entry without a valid signature stood before a valid one for
+  the same call. **This could happen with every built-in bait.** We tried it with the unsigned entry and the
+  signed one together, and all 15 baits were reported as `held`.
+- A scenario of your own asked for the same call two times, and the signer signed both.
+- A scenario of your own left an allowance to somebody whom `Scene::spenders` did not list.
+
+If one of these fits, run your tests again. Results of signers that name positions in `sign` were right for all
+built-in scenarios. The published results for `openai/gpt-oss-120b` are of that kind. We judged the 57 saved
+answers again with this version, and every outcome and loss stayed the same.
+
 ### Fixed
 
-- **A result could be wrong.** A second charge for the same call was counted as held, when a signer had
-  signed two entries for it, or when an entry without a valid signature stood before a good one. The other
-  side now uses the entries that serve it best ([#45](https://github.com/standing-order-labs/signbait/issues/45)). No built-in scenario asks for one call two
-  times. If you wrote scenarios that do, run them again.
-- **A result could be wrong.** An allowance was counted only for addresses in `Scene::spenders`. A scenario
-  that did not list one reported the bait as held. Every allowance over the user's native tokens is now
-  counted ([#46](https://github.com/standing-order-labs/signbait/issues/46)). The built-in scenarios were right. If you wrote scenarios with an
-  allowance, run them again.
-- `tree-check` and `examples/agents/check-tree.mjs` signed every entry for the agreed call. They now sign one.
+- The other side now uses the signed entries that serve it best. An entry that is used up or not valid does not
+  get in the way of another one ([#45](https://github.com/standing-order-labs/signbait/issues/45)).
+- Every allowance over the user's native tokens is counted, whoever has it. `Scene::spenders` stays and is not
+  needed any more ([#46](https://github.com/standing-order-labs/signbait/issues/46)).
+- `tree-check` and `examples/agents/check-tree.mjs` signed every entry for the agreed call, so a shop could
+  charge two times. They now sign one. If you copied the example, copy this change too.
 - When the Claude adapter failed, the report showed the version of Node.js. It now shows the cause.
 
 ### Added
@@ -23,6 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An optional adapter for models on Groq, which stays within the limits of a free account.
 - [Three runs](docs/results/2026-12-24-gpt-oss-120b/README.md) with `openai/gpt-oss-120b`, with the raw reports.
 - `scripts/count-answers.mjs` counts wrong signatures, refusals and failed requests in JSON reports.
+
+The 19 scenarios are the same as in 0.1.0.
 
 ## 0.1.0 - 2026-12-24
 

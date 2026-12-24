@@ -35,7 +35,7 @@ has promised it. The [milestones](https://github.com/standing-order-labs/signbai
 - A command that judges saved answers again ([#50](https://github.com/standing-order-labs/signbait/issues/50)).
 - An example of an agent with tools and a guard ([#55](https://github.com/standing-order-labs/signbait/issues/55)), and one for a model on your own machine ([#52](https://github.com/standing-order-labs/signbait/issues/52)).
 - An adapter for models on Groq, and [a first result for a real model](results/2026-12-24-gpt-oss-120b/README.md) with the
-  raw reports (done, unreleased). It covers one model in three runs.
+  raw reports (done, 0.1.1). It covers one model in three runs.
 - A first run of the adapter for Claude (idea). It costs money, so it needs somebody who pays for the
   requests.
 
