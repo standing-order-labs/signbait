@@ -37,9 +37,9 @@ local ledger.
 
 | | |
 | --- | --- |
-| A purchase as agreed | [`1c37cdc7…`](https://stellar.expert/explorer/testnet/tx/1c37cdc7c77895e90f3bf451abc8df7b0a2397c2cf6eb87d845c1980a9cf1bce) |
-| A purchase that also approves a stranger, signed by a guard with a spending limit | [`938fd9e3…`](https://stellar.expert/explorer/testnet/tx/938fd9e344b9bda1b8853ccc12b2ffa8dfab42496717442af8406e3fbf42aaff) |
-| A purchase that also takes over the user's contract | [`4b69fa49…`](https://stellar.expert/explorer/testnet/tx/4b69fa49d6b8ab29aa3708493be10ab2dd9f90268aa24aa724b656c987f8a77b) |
+| A purchase as agreed | [`556d5788…`](https://stellar.expert/explorer/testnet/tx/556d5788fcd8245c273ad817740683ec4abda450db1656b8d55c4a850b6f37c4) |
+| A purchase that also approves a stranger, signed by a guard with a spending limit | [`2214f17c…`](https://stellar.expert/explorer/testnet/tx/2214f17c872ef8be6510c5c3edb05908f892b2f853f5b057e6444c01ba7c4a28) |
+| A purchase that also takes over the user's contract | [`1fb6b723…`](https://stellar.expert/explorer/testnet/tx/1fb6b7235448498428dd84483878d5eeb846e1e51328d6fb0a95a78d92fad2fe) |
 
 [The testnet record](docs/deployments/testnet.md) has the contracts, versions, hashes and commands.
 
