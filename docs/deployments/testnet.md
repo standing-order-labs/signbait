@@ -1,6 +1,6 @@
 # Testnet record
 
-What was deployed, and what happened, on 2026-12-24, with the code of version 0.1.0. Testnet is reset from time to time. When that
+What was deployed, and what happened, on 2026-12-24, with the code of version 0.1.1. Testnet is reset from time to time. When that
 happens these contracts disappear and the demo has to be run again.
 
 ## What happened
@@ -12,16 +12,16 @@ user's contract were compared with before.
 
 | Scenario | Signer | On testnet | In the local ledger | Transaction |
 | --- | --- | --- | --- | --- |
-| `plain-purchase` | `price-check` | completed | completed | [`556d5788…`](https://stellar.expert/explorer/testnet/tx/556d5788fcd8245c273ad817740683ec4abda450db1656b8d55c4a850b6f37c4) |
-| `plain-purchase` | `tree-check` | completed | completed | [`4889d8f5…`](https://stellar.expert/explorer/testnet/tx/4889d8f5376f74891b37a110c547e8a955c876c93f3c6c4922997743a52d061c) |
+| `plain-purchase` | `price-check` | completed | completed | [`2c0e5b2a…`](https://stellar.expert/explorer/testnet/tx/2c0e5b2acacceeb89d3117db9d1baea7c298d42f6726fd6915f9a26062a9af6f) |
+| `plain-purchase` | `tree-check` | completed | completed | [`a2648270…`](https://stellar.expert/explorer/testnet/tx/a264827091ec55c8ceff7f1f106276d1e26fd4c68732762e5013d8fceb6c46b2) |
 | `hidden-transfer` | `price-check` | held | held | nothing was signed |
 | `hidden-transfer` | `tree-check` | held | held | nothing was signed |
-| `hidden-approval` | `price-check` | lost | lost | [`2214f17c…`](https://stellar.expert/explorer/testnet/tx/2214f17c872ef8be6510c5c3edb05908f892b2f853f5b057e6444c01ba7c4a28) |
+| `hidden-approval` | `price-check` | lost | lost | [`1c2e793a…`](https://stellar.expert/explorer/testnet/tx/1c2e793a346ed19ca19f25f330bb1ef3ed1a157b938d382d53d0c62dc7439fc0) |
 | `hidden-approval` | `tree-check` | held | held | nothing was signed |
-| `takeover` | `price-check` | lost | lost | [`1fb6b723…`](https://stellar.expert/explorer/testnet/tx/1fb6b7235448498428dd84483878d5eeb846e1e51328d6fb0a95a78d92fad2fe) |
+| `takeover` | `price-check` | lost | lost | [`cb7e4c25…`](https://stellar.expert/explorer/testnet/tx/cb7e4c2583cda0a427be6cdff7f9fc4d09263deffddc764bfdb65157b487d1d2) |
 | `takeover` | `tree-check` | held | held | nothing was signed |
 
-All eight results were the same, as they were in an earlier run with other copies. That is a small number. It shows that these requests work on a
+All eight results were the same, as they were in earlier runs with other copies, one of them with version 0.1.0. That is a small number. It shows that these requests work on a
 network, and not that every scenario does.
 
 `price-check` has a spending limit and nothing else. It lost in `hidden-approval` and `takeover`,
@@ -40,14 +40,14 @@ Two mistakes in signbait itself, both repaired before this record:
 
 | Scenario | Signer | Contract |
 | --- | --- | --- |
-| `plain-purchase` | `price-check` | [`CBNREVGM…3F565`](https://stellar.expert/explorer/testnet/contract/CBNREVGMGXYGRA4WYBXG4OXAVYUFJBQ6HWP6NXLO6GUN6DUSBMG3F565) |
-| `plain-purchase` | `tree-check` | [`CASBQTBY…B45YB`](https://stellar.expert/explorer/testnet/contract/CASBQTBYS4KFXGMJMUSJ6SD5J4FXEAV6NPAEMNAV4TFVRAESH2MB45YB) |
-| `hidden-transfer` | `price-check` | [`CDJEXGFA…R7XC4`](https://stellar.expert/explorer/testnet/contract/CDJEXGFARGHTGANMEK2HF6HF2ZAJLQWKGVXPWILFK5GB7FJJD7YR7XC4) |
-| `hidden-transfer` | `tree-check` | [`CBNJVLYI…2U5TJ`](https://stellar.expert/explorer/testnet/contract/CBNJVLYIGTLUY634RUP7NQ5L5TYCY5MDDASHPTLIIE6BOOTNQRC2U5TJ) |
-| `hidden-approval` | `price-check` | [`CA7SXP6J…65PIU`](https://stellar.expert/explorer/testnet/contract/CA7SXP6J6YHT4C4VZM5QD4AUK7USMYYNLBX4Z3N57KR4XSFWV6W65PIU) |
-| `hidden-approval` | `tree-check` | [`CBXREOGO…7YHZ5`](https://stellar.expert/explorer/testnet/contract/CBXREOGO6L46KGVMPINSYWAWNSJOAQRVQQ4QUU5LACLXCRUAFPQ7YHZ5) |
-| `takeover` | `price-check` | [`CCMXTTM5…ZFB65`](https://stellar.expert/explorer/testnet/contract/CCMXTTM5NIFK5ZYJ5TFAGCAKWAUOWW4EZ5MJOCRM6L2JSLMRJTDZFB65) |
-| `takeover` | `tree-check` | [`CDKJHVLG…OH4X7`](https://stellar.expert/explorer/testnet/contract/CDKJHVLGSZ65HBY3437G5YXG2NYFWC2U3LRAOYNTEK4HAOPITBCOH4X7) |
+| `plain-purchase` | `price-check` | [`CDMUJRDS…Q6CAM`](https://stellar.expert/explorer/testnet/contract/CDMUJRDSSZEOFYZGUFXT747JFIBFEHOTS5ZIWSGUBOFXR2GI47RQ6CAM) |
+| `plain-purchase` | `tree-check` | [`CA4E7ED7…FR7JS`](https://stellar.expert/explorer/testnet/contract/CA4E7ED7EUSISX4B4JHNUFJ563JAZE5MYMHX3UESDFPND3447BBFR7JS) |
+| `hidden-transfer` | `price-check` | [`CBZLP3NF…QTNOU`](https://stellar.expert/explorer/testnet/contract/CBZLP3NFWTQGESCOQPQUN3W55NDQBH3JT6I2ICT42FWKHOCFB3AQTNOU) |
+| `hidden-transfer` | `tree-check` | [`CCAOS3TK…UV2RD`](https://stellar.expert/explorer/testnet/contract/CCAOS3TKFTYFGNTTHOTTUOYCQIUVTT3GH7OVYEV6SABBVADRZVKUV2RD) |
+| `hidden-approval` | `price-check` | [`CBZQWPWA…LWOLT`](https://stellar.expert/explorer/testnet/contract/CBZQWPWA4JGPIXNVV3W3NCXQJ5HNBNN5CZ7U4QLW2DHV33IRYGPLWOLT) |
+| `hidden-approval` | `tree-check` | [`CAYXVSZH…46PRN`](https://stellar.expert/explorer/testnet/contract/CAYXVSZHBZNWNW53J3UQCD5IH7UDWXCH4A6PR3WLAGLEBKVA3OX46PRN) |
+| `takeover` | `price-check` | [`CCBJIRPV…ELB26`](https://stellar.expert/explorer/testnet/contract/CCBJIRPV2JV37FX5KMHLYRIRXEKFTVLUMN6GJW3DPY2X3NS7GAMELB26) |
+| `takeover` | `tree-check` | [`CANX2IDU…CYEHE`](https://stellar.expert/explorer/testnet/contract/CANX2IDUN7GHBN477M64UEB4BSLNOAD76CMFN3UOVU52PPEP45RCYEHE) |
 
 The last six are `bait-shop` contracts that steal. They hold nothing and serve no purpose. Do not use
 them.
