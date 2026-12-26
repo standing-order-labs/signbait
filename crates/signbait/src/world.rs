@@ -146,6 +146,9 @@ impl World {
         let signature = key.sign(&payload).to_bytes();
         signature_value(&key.verifying_key().to_bytes(), &signature).unwrap_or(ScVal::Void)
     }
+    pub(crate) fn seed(&self) -> u64 {
+        self.seed
+    }
 }
 
 /// Who may spend tokens of `owner`, if this is the key of an allowance: the token contract stores them

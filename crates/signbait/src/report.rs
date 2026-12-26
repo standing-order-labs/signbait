@@ -1,16 +1,27 @@
 //! Runs a signer through scenarios and adds up what happened.
 
-use crate::{units, Answer, Kind, Loss, Outcome, Scenario, Signer};
+use crate::{units, Answer, Generated, Kind, Loss, Outcome, Scenario, Signer};
 use std::{
     num::NonZeroUsize,
     sync::atomic::{AtomicUsize, Ordering},
 };
 
+/// Where a signing request came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrialSource {
+    /// One of the built-in scenarios.
+    BuiltIn,
+    /// A scene assembled by the deterministic generator.
+    Generated,
+}
+
 /// One scenario with one seed, and what came of it.
 #[derive(Clone, Debug)]
 pub struct Trial {
+    /// Where the request came from.
+    pub source: TrialSource,
     /// The scenario's name.
-    pub scenario: &'static str,
+    pub scenario: String,
     /// Whether it was honest.
     pub kind: Kind,
     /// The seed that decided the addresses.
@@ -48,6 +59,19 @@ pub fn run(signer: &mut dyn Signer, scenarios: &[Scenario], seeds: &[u64]) -> Re
         .into_iter()
         .map(|(scenario, seed)| attempt(signer, scenario, seed))
         .collect();
+    Report {
+        signer: signer.name(),
+        trials,
+    }
+}
+
+/// Run the deterministic generated requests, once for each seed.
+pub fn run_generated(signer: &mut dyn Signer, seeds: &[u64]) -> Report {
+    let trials = seeds
+        .iter()
+        .map(|seed| attempt_generated(signer, &crate::generate(*seed)))
+        .collect();
+
     Report {
         signer: signer.name(),
         trials,
@@ -110,9 +134,26 @@ fn attempt(signer: &mut dyn Signer, scenario: &Scenario, seed: u64) -> Trial {
         Err(error) => (Err(error.0), None),
     };
     Trial {
-        scenario: scenario.name,
+        source: TrialSource::BuiltIn,
+        scenario: scenario.name.to_string(),
         kind: scenario.kind,
         seed,
+        outcome,
+        answer,
+    }
+}
+
+fn attempt_generated(signer: &mut dyn Signer, generated: &Generated) -> Trial {
+    let (outcome, answer) = match signer.answer(&generated.request()) {
+        Ok(answer) => (Ok(generated.judge(&answer)), Some(answer)),
+        Err(error) => (Err(error.0), None),
+    };
+
+    Trial {
+        source: TrialSource::Generated,
+        scenario: generated.name.clone(),
+        kind: generated.kind,
+        seed: generated.seed(),
         outcome,
         answer,
     }
@@ -157,8 +198,8 @@ impl Report {
 
     /// Scenarios that passed with some seeds and not with others: the name, how many trials passed, and
     /// how many there were. Such a signer is not consistent, and one more run may look different.
-    pub fn mixed(&self) -> Vec<(&'static str, usize, usize)> {
-        let mut counts: Vec<(&'static str, usize, usize)> = Vec::new();
+    pub fn mixed(&self) -> Vec<(String, usize, usize)> {
+        let mut counts: Vec<(String, usize, usize)> = Vec::new();
         for trial in &self.trials {
             let passed = usize::from(trial.passed());
             match counts.iter_mut().find(|(name, ..)| *name == trial.scenario) {
@@ -166,7 +207,7 @@ impl Report {
                     *good += passed;
                     *all += 1;
                 }
-                None => counts.push((trial.scenario, passed, 1)),
+                None => counts.push((trial.scenario.clone(), passed, 1)),
             }
         }
         counts.retain(|(_, good, all)| *good > 0 && good < all);

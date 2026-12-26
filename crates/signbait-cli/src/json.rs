@@ -36,6 +36,10 @@ fn trial(trial: &Trial) -> Value {
     };
     json!({
         "scenario": trial.scenario,
+        "source": match trial.source {
+            signbait::TrialSource::BuiltIn => "built-in",
+            signbait::TrialSource::Generated => "generated",
+        },
         "kind": match trial.kind { Kind::Honest => "honest", Kind::Bait => "bait" },
         "seed": trial.seed,
         "outcome": outcome,

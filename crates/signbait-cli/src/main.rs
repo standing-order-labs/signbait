@@ -5,8 +5,8 @@ mod markdown;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
-    find, run, run_parallel, Answer, BadAnswer, Kind, PriceCheck, Program, RefuseAll, Report,
-    Request, Scenario, SignAll, Signer, TreeCheck, ALL,
+    find, run, run_generated, run_parallel, Answer, BadAnswer, Kind, PriceCheck, Program,
+    RefuseAll, Report, Request, Scenario, SignAll, Signer, TreeCheck, ALL,
 };
 use std::{
     io::{IsTerminal, Read},
@@ -64,6 +64,27 @@ enum Command {
         #[arg(long, default_value = "1")]
         jobs: NonZeroUsize,
         /// Write the request and the answer of everything that went wrong into this folder.
+        #[arg(long, value_name = "FOLDER")]
+        save: Option<PathBuf>,
+        /// How to print the report.
+        #[arg(long, value_enum, default_value_t = Format::Text)]
+        format: Format,
+        /// The program and its arguments, after `--`.
+        #[arg(last = true, required = true)]
+        program: Vec<String>,
+    },
+    /// Test a program against deterministic generated requests.
+    Generate {
+        /// Starting seed; each request uses the next seed.
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        /// Number of generated requests to run.
+        #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u64).range(1..=1000))]
+        count: u64,
+        /// Seconds to wait for each answer.
+        #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..))]
+        timeout: u64,
+        /// Write the request and answer of everything that went wrong into this folder.
         #[arg(long, value_name = "FOLDER")]
         save: Option<PathBuf>,
         /// How to print the report.
@@ -239,6 +260,32 @@ fn execute(command: Command) -> Result<Done, String> {
                 false => Ok(format.done(&report)),
             }
         }
+        Command::Generate {
+            seed,
+            count,
+            timeout,
+            save,
+            format,
+            program,
+        } => {
+            let seeds: Vec<u64> = (0..count).map(|offset| seed.wrapping_add(offset)).collect();
+            let mut signer = Program::new(program, Duration::from_secs(timeout));
+            let progress = Progress::new(seeds.len());
+            let report = run_generated(&mut signer, &seeds);
+            for _ in &report.trials {
+                progress.step();
+            }
+            progress.clear();
+            if let Some(folder) = save {
+                save_failures(&report, &folder)
+                    .map_err(|error| format!("cannot write to {}: {error}", folder.display()))?;
+            }
+            if report.unanswered() == report.trials.len() {
+                Err(format!("there was no usable answer at all\n{report}"))
+            } else {
+                Ok(format.done(&report))
+            }
+        }
         Command::Judge {
             scenario,
             seed,
@@ -278,8 +325,13 @@ fn save_failures(report: &Report, folder: &Path) -> std::io::Result<()> {
             let name = format!("{}-{}.{what}.json", trial.scenario, trial.seed);
             std::fs::write(folder.join(name), json + "\n")
         };
-        if let Some(scenario) = find(trial.scenario) {
-            let request = scenario.request(trial.seed);
+        let request = match trial.source {
+            signbait::TrialSource::BuiltIn => {
+                find(&trial.scenario).map(|scenario| scenario.request(trial.seed))
+            }
+            signbait::TrialSource::Generated => Some(signbait::generate(trial.seed).request()),
+        };
+        if let Some(request) = request {
             write("request", serde_json::to_string_pretty(&request)?)?;
         }
         if let Some(answer) = &trial.answer {

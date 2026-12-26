@@ -1965,6 +1965,7 @@ dependencies = [
  "ed25519-dalek",
  "fake-token",
  "proptest",
+ "rand 0.8.8",
  "safe",
  "serde",
  "serde_json",

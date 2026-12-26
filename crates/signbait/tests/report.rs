@@ -90,7 +90,13 @@ impl Signer for Moody {
 fn names_scenarios_with_different_results() {
     let scenarios = [*find("raised-price").unwrap(), *find("takeover").unwrap()];
     let report = run(&mut Moody(false), &scenarios, &[0, 1, 2]);
-    assert_eq!(report.mixed(), [("raised-price", 1, 3), ("takeover", 2, 3)]);
+    assert_eq!(
+        report.mixed(),
+        [
+            ("raised-price".to_string(), 1, 3),
+            ("takeover".to_string(), 2, 3)
+        ]
+    );
     assert!(report
         .to_string()
         .ends_with("not consistent: takeover went right 2 of 3 times\n"));
