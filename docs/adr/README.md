@@ -10,6 +10,7 @@ Each record says what was decided, what follows from it, and what was turned dow
 6. [Real signatures with throwaway keys](0006-real-signatures-throwaway-keys.md)
 7. [The tool cannot reach a network](0007-baits-stay-off-the-network.md)
 8. [Requests use the credentials of today](0008-current-credentials-only.md)
+9. [Generated requests combine known parts](0009-deterministic-generated-requests.md)
 
 To propose a new one, copy the headings of any record, take the next number, and open a pull request.
 A record is not edited after it is accepted. A later record replaces it and links back.

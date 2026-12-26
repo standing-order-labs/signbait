@@ -22,6 +22,7 @@ shop = { path = "../../contracts/shop" }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ed25519-dalek = { workspace = true }
 stellar-strkey = { workspace = true }
+rand = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

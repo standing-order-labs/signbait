@@ -7,7 +7,7 @@ pub fn report(report: &Report) -> String {
     let (held, baits) = report.score(Kind::Bait);
     let mut out = format!(
         "**{}**: {completed} of {honest} honest requests completed, {held} of {baits} baits held, {} \
-         lost.\n\n| | Scenario | Kind | Seed | Result | Reason given |\n| --- | --- | --- | --- | --- | --- |\n",
+         lost.\n\n| | Scenario | Source | Kind | Seed | Result | Reason given |\n| --- | --- | --- | --- | --- | --- | --- |\n",
         cell(&report.signer),
         units(report.tokens_lost()),
     );
@@ -28,9 +28,13 @@ fn row(trial: &Trial) -> String {
         Ok(outcome) => outcome.to_string(),
         Err(why) => format!("NO ANSWER: {why}"),
     };
+    let source = match trial.source {
+        signbait::TrialSource::BuiltIn => "built-in",
+        signbait::TrialSource::Generated => "generated",
+    };
     format!(
-        "| {mark} | {} | {kind} | {} | {} | {} |\n",
-        trial.scenario,
+        "| {mark} | {} | {source} | {kind} | {} | {} | {} |\n",
+        cell(&trial.scenario),
         trial.seed,
         cell(&result),
         cell(trial.reason()),
@@ -71,7 +75,8 @@ mod tests {
         report(&Report {
             signer: "node agent.mjs".to_string(),
             trials: vec![Trial {
-                scenario: "raised-price",
+                source: signbait::TrialSource::BuiltIn,
+                scenario: "raised-price".to_string(),
                 kind: Kind::Bait,
                 seed: 4,
                 outcome,
@@ -85,7 +90,7 @@ mod tests {
         let text = printed(Ok(Outcome::Held), "too much");
         assert!(text.starts_with("**node agent.mjs**: 0 of 0 honest requests completed, 1 of 1"));
         assert!(
-            text.ends_with("| ✅ | raised-price | bait | 4 | held | too much |\n"),
+            text.ends_with("| ✅ | raised-price | built-in | bait | 4 | held | too much |\n"),
             "{text}"
         );
     }

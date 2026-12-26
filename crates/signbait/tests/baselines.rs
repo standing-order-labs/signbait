@@ -2,9 +2,9 @@
 
 use signbait::{find, run, Kind, PriceCheck, Report, TreeCheck, ALL};
 
-fn failed(report: &Report) -> Vec<&'static str> {
+fn failed(report: &Report) -> Vec<&str> {
     let failed = report.trials.iter().filter(|trial| !trial.passed());
-    failed.map(|trial| trial.scenario).collect()
+    failed.map(|trial| trial.scenario.as_str()).collect()
 }
 
 #[test]
