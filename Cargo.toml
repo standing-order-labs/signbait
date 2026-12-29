@@ -18,10 +18,10 @@ stellar-strkey = "1"
 clap = { version = "4", features = ["derive"] }
 # Tests only. Later versions need a crate whose license deny.toml does not permit (MIT-0). Without its default
 # features it cannot load anything from the network or from files.
-jsonschema = { version = "0.20", default-features = false }
+jsonschema = { version = "0.67", default-features = false }
 proptest = "1"
-rand = "0.8"
-rand_chacha = "0.3"
+rand = "0.10"
+rand_chacha = "0.10"
 # Process groups on Unix and job objects on Windows, without `unsafe` code here.
 process-wrap = { version = "11.1", default-features = false, features = ["std", "process-group", "job-object"] }
 ctrlc = { version = "3", features = ["termination"] }
