@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- `signbait show SCENARIO --tree` prints the entries as indented trees, with contract, function, arguments and
+  expiration ledger. `Entry` can be printed the same way ([#14](https://github.com/standing-order-labs/signbait/issues/14)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).

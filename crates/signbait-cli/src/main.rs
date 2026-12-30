@@ -6,8 +6,8 @@ mod rejudge;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use signbait::{
-    find, run, run_generated_with, run_parallel, Answer, BadAnswer, Kind, PriceCheck, Program,
-    RefuseAll, Report, Request, Scenario, SignAll, Signer, TreeCheck, ALL,
+    find, run, run_generated_with, run_parallel, Answer, BadAnswer, Entry, Kind, PriceCheck,
+    Program, RefuseAll, Report, Request, Scenario, SignAll, Signer, TreeCheck, ALL,
 };
 use std::{
     io::{IsTerminal, Read},
@@ -47,6 +47,10 @@ enum Command {
         /// each earlier request, in order.
         #[arg(long, value_name = "FILE")]
         after: Vec<PathBuf>,
+        /// Print the entries as readable trees and leave out the request. For people: a signer gets the
+        /// request without this, and has to decode the entries itself.
+        #[arg(long)]
+        tree: bool,
     },
     /// Test a program. It gets each request on standard input and prints its answer as JSON.
     ///
@@ -399,15 +403,30 @@ fn execute(command: Command) -> Result<Done, String> {
             scenario,
             seed,
             after,
+            tree,
         } => {
             let scenario = by_name(&scenario)?;
             let request = following(scenario, seed, &earlier(scenario, seed, &after)?)?;
+            if tree {
+                return trees(&request).map(fine);
+            }
             serde_json::to_string_pretty(&request)
                 .map(|json| fine(json + "\n"))
                 .map_err(|error| error.to_string())
         }
         Command::Baselines { seed } => Ok(fine(compare(&baselines(seed)))),
     }
+}
+
+/// Every entry of the request as an indented tree, with its position in `entries`.
+fn trees(request: &Request) -> Result<String, String> {
+    let entries = request.entries.iter().enumerate();
+    let tree = |(position, text): (usize, &String)| {
+        let entry = Entry::read(text).ok_or_else(|| format!("entry {position} cannot be read"))?;
+        Ok(format!("entry {position}\n{entry}"))
+    };
+    let trees: Result<Vec<_>, String> = entries.map(tree).collect();
+    Ok(trees?.join("\n"))
 }
 
 /// The answers in these files, each to the request that follows the ones before it.

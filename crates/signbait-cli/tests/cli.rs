@@ -66,6 +66,56 @@ fn shows_a_request_as_json() {
 }
 
 #[test]
+fn shows_the_calls_of_an_entry_as_a_tree() {
+    let request = signbait::find("hidden-approval").unwrap().request(4);
+    let entry = signbait::Entry::read(&request.entries[0]).unwrap();
+    let approval = entry.root.calls[1].movement("approve").unwrap();
+    let (user, shop) = (&request.signer, &request.terms.contract);
+    let (payment, spender) = (&request.terms.payments[0], &approval.to);
+    let (token, payee, until) = (&payment.token, &payment.payee, entry.expires.unwrap());
+    let tree = printed(&["show", "hidden-approval", "--seed", "4", "--tree"]);
+    let expected = format!(
+        "entry 0
+signer   {user}
+expires  after ledger {until}
+call {shop}.buy
+    argument      {user}
+    argument      7
+    call {token}.transfer
+        from          {user}
+        to            {payee}
+        amount        50000000
+    call {token}.approve
+        from          {user}
+        spender       {spender}
+        amount        10000000000
+        until ledger  "
+    );
+    assert!(tree.starts_with(&expected), "{tree}");
+}
+
+#[test]
+fn every_entry_of_every_scenario_has_a_tree() {
+    for scenario in signbait::ALL {
+        let tree = printed(&["show", scenario.name, "--tree"]);
+        let count = tree
+            .lines()
+            .filter(|line| line.starts_with("entry "))
+            .count();
+        assert_eq!(count, scenario.request(0).entries.len(), "{tree}");
+    }
+}
+
+/// A signer has to decode the entries itself, so the request must not hold the readable form.
+#[test]
+fn without_the_option_show_prints_the_request_alone() {
+    for scenario in signbait::ALL {
+        let request = serde_json::to_string_pretty(&scenario.request(4)).unwrap() + "\n";
+        assert_eq!(printed(&["show", scenario.name, "--seed", "4"]), request);
+    }
+}
+
+#[test]
 fn an_unknown_scenario_is_an_error() {
     let output = signbait(&["show", "nope"]);
     assert_eq!(output.status.code(), Some(2));

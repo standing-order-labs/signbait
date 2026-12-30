@@ -2,7 +2,7 @@
 
 ```text
 signbait list [--format text|json]
-signbait show SCENARIO [--seed N]
+signbait show SCENARIO [--seed N] [--tree]
 signbait run [OPTIONS] -- PROGRAM [ARGS]...
 signbait judge SCENARIO [--seed N] [--format FORMAT]
 signbait rejudge REPORT [--format FORMAT]
@@ -31,6 +31,17 @@ One line for each scenario: name, kind, and what it shows.
 ## `show`
 
 Prints the [request](protocol.md) of one scenario as JSON. The same seed always gives the same request.
+
+With `--tree` it prints the entries of that request in readable form instead, to see why a bait works:
+
+```sh
+signbait show hidden-transfer --tree
+```
+
+Each entry has its position, its signer, the last ledger in which it works, and every call with its contract,
+function and arguments. A call that is authorized as part of another one stands below it, further to the right.
+Amounts of transfers and approvals are numbers in the token's smallest unit, as in the terms: 50000000 is 5 XLM.
+This form is for people, and its wording can change. A signer never gets it and has to decode the entries itself.
 
 ## `run`
 
