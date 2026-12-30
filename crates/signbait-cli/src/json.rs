@@ -26,6 +26,11 @@ pub fn report(report: &Report) -> Value {
     })
 }
 
+/// Several reports for `signbait baselines --format json`, each as [`report`] has it, in their order.
+pub fn reports(reports: &[Report]) -> Value {
+    Value::Array(reports.iter().map(report).collect())
+}
+
 fn trial(trial: &Trial) -> Value {
     let (outcome, detail, losses) = match &trial.outcome {
         Ok(Outcome::Completed) => ("completed", None, &[][..]),

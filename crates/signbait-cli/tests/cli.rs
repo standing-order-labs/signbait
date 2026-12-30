@@ -85,6 +85,53 @@ fn compares_the_baselines() {
     assert!(table.contains("takeover         bait    LOST         ok           LOST         ok\n"));
 }
 
+#[test]
+fn baselines_as_json_have_one_report_for_each_signer() {
+    let reports: serde_json::Value =
+        serde_json::from_str(&printed(&["baselines", "--seed", "3", "--format", "json"])).unwrap();
+    let reports = reports.as_array().unwrap();
+    let signers: Vec<_> = reports.iter().map(|report| &report["signer"]).collect();
+    assert_eq!(
+        signers,
+        ["sign-all", "refuse-all", "price-check", "tree-check"]
+    );
+    for report in reports {
+        let trials = report["trials"].as_array().unwrap();
+        let names: Vec<_> = trials.iter().map(|trial| &trial["scenario"]).collect();
+        let all: Vec<_> = signbait::ALL.iter().map(|scenario| scenario.name).collect();
+        assert_eq!(names, all);
+        assert!(trials.iter().all(|trial| trial["seed"] == 3));
+    }
+    assert_eq!(reports[0]["passed"], false);
+    assert_eq!(reports[3]["passed"], true);
+}
+
+/// The same signer, once as a program and once built in. Only its name and the times may differ.
+#[test]
+fn a_report_of_baselines_is_the_one_that_run_prints() {
+    let comparable = |mut report: serde_json::Value| {
+        report["signer"].take();
+        for trial in report["trials"].as_array_mut().unwrap() {
+            assert!(trial["elapsedMs"].take().is_u64());
+        }
+        report
+    };
+    let reports: serde_json::Value =
+        serde_json::from_str(&printed(&["baselines", "--format", "json"])).unwrap();
+    let (_, report, _) = run(&["--format", "json"], &[SELF, "act", "price-check"]);
+    let report = serde_json::from_str(&report).unwrap();
+    assert_eq!(comparable(reports[2].clone()), comparable(report));
+}
+
+#[test]
+fn baselines_print_the_table_unless_asked_for_json() {
+    let table = printed(&["baselines"]);
+    assert!(table.starts_with("                         sign-all "));
+    assert_eq!(printed(&["baselines", "--format", "text"]), table);
+    let markdown = signbait(&["baselines", "--format", "markdown"]);
+    assert_eq!(markdown.status.code(), Some(2));
+}
+
 /// Tests this program with itself, so no other language has to be installed.
 fn run(options: &[&str], program: &[&str]) -> (Option<i32>, String, String) {
     let args = [&["run"], options, &["--"], program].concat();

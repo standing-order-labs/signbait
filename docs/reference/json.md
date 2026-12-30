@@ -1,6 +1,7 @@
 # JSON report
 
 `signbait run --format json`, `signbait generate --format json` and `signbait judge --format json` print one object.
+`signbait baselines --format json` prints an array with one such object for each built-in signer.
 
 | Field        | Type    | Meaning                                                                                    |
 | ------------ | ------- | ------------------------------------------------------------------------------------------ |

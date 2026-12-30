@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- `signbait baselines --format json` prints one report for each built-in signer, in the format of `signbait run`,
+  to compare your own signer with them ([#16](https://github.com/standing-order-labs/signbait/issues/16)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).

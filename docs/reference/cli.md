@@ -7,7 +7,7 @@ signbait run [OPTIONS] -- PROGRAM [ARGS]...
 signbait judge SCENARIO [--seed N] [--format FORMAT]
 signbait rejudge REPORT [--format FORMAT]
 signbait act SIGNER
-signbait baselines [--seed N]
+signbait baselines [--seed N] [--format text|json]
 ```
 
 `signbait COMMAND --help` prints the same information. No command uses a network.
@@ -105,3 +105,11 @@ signbait run -- signbait act price-check
 ## `baselines`
 
 Puts every scenario before the four built-in signers and prints a table.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--seed N` | 0 | Decides the addresses, the keys and the ids |
+| `--format FORMAT` | `text` | `text`, or `json`: an array with one [report](json.md) for each built-in signer, in the order of the table. Each has the format of `signbait run --format json` |
+
+To compare your own signer with them, run it with the same seed and look at the same fields. The exit code is 0,
+whatever the built-in signers lose.

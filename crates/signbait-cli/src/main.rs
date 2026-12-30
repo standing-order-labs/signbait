@@ -139,6 +139,9 @@ enum Command {
         /// Decides the addresses in the requests.
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// `text` for a table, `json` for scripts: an array with the report of each signer.
+        #[arg(long, value_enum, default_value_t = ListFormat::Text)]
+        format: ListFormat,
     },
 }
 
@@ -150,7 +153,7 @@ enum Format {
     Markdown,
 }
 
-/// How `list` prints. The report's [`Format`] has Markdown, which a list of names does not need.
+/// How `list` and `baselines` print. The report's [`Format`] has Markdown, which neither of them has.
 #[derive(Clone, Copy, ValueEnum)]
 enum ListFormat {
     Text,
@@ -406,7 +409,13 @@ fn execute(command: Command) -> Result<Done, String> {
                 .map(|json| fine(json + "\n"))
                 .map_err(|error| error.to_string())
         }
-        Command::Baselines { seed } => Ok(fine(compare(&baselines(seed)))),
+        Command::Baselines { seed, format } => {
+            let reports = baselines(seed);
+            Ok(fine(match format {
+                ListFormat::Text => compare(&reports),
+                ListFormat::Json => format!("{:#}\n", json::reports(&reports)),
+            }))
+        }
     }
 }
 
