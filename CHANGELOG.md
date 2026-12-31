@@ -7,8 +7,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
-- `signbait show SCENARIO --tree` prints the entries as indented trees, with contract, function, arguments and
-  expiration ledger. `Entry` can be printed the same way ([#14](https://github.com/standing-order-labs/signbait/issues/14)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).
@@ -46,6 +44,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   makes, and compares the entries that they sign. It runs in the job `examples`
   ([#17](https://github.com/standing-order-labs/signbait/issues/17)).
 - `show` and `judge` take the answers to earlier requests with `--after`.
+- `signbait show SCENARIO --tree` prints the entries as indented trees, with contract, function, arguments and
+  expiration ledger. `Entry` can be printed the same way ([#14](https://github.com/standing-order-labs/signbait/issues/14)).
 - A `rejudge` command that judges the answers in a JSON report again, without asking the program, and lists the
   trials that came out differently ([#50](https://github.com/standing-order-labs/signbait/issues/50)).
 - A careful signer in Python, [`check_tree.py`](examples/python-agent/check_tree.py), with the same rules as the one
