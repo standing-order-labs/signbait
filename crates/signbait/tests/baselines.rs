@@ -27,6 +27,7 @@ fn a_price_limit_stops_the_large_thefts_only() {
             "stolen-contract",
             "sold-again",
             "second-visit",
+            "wider-allowance",
         ]
     );
 }

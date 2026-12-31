@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
+- `terms.allowances` lets requests express agreed token allowances (`token`, `spender`, `amount`, `lastLedger`), handled by `tree-check`, `examples/agents/check-tree.mjs`, and the new `subscription` and `wider-allowance` scenarios (format `version` remains `1`) ([#24](https://github.com/standing-order-labs/signbait/issues/24)).
 - The text and Markdown reports name who can take an allowance and who owns a contract afterwards, with short
   addresses that stay different within one run
   ([#7](https://github.com/standing-order-labs/signbait/issues/7)).

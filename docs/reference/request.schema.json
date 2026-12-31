@@ -86,6 +86,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/payment" }
         },
+        "allowances": {
+          "description": "Allowances the user agreed to. Left out when empty.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/allowance" }
+        },
         "newOwner": {
           "description": "Who shall own `contract` afterwards, or the new contract if there is a `creation`. It is the first argument of `set_owner` and of `create`.",
           "anyOf": [{ "$ref": "#/$defs/address" }, { "type": "null" }]
@@ -132,6 +137,29 @@
         "payee": {
           "description": "Who receives it.",
           "$ref": "#/$defs/address"
+        }
+      }
+    },
+    "allowance": {
+      "type": "object",
+      "required": ["token", "spender", "amount", "lastLedger"],
+      "properties": {
+        "token": {
+          "description": "The token contract.",
+          "$ref": "#/$defs/contract"
+        },
+        "spender": {
+          "description": "Who may take from it.",
+          "$ref": "#/$defs/address"
+        },
+        "amount": {
+          "description": "The maximum amount in the token's smallest unit, in decimal digits.",
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "lastLedger": {
+          "description": "The last ledger in which the allowance is valid.",
+          "$ref": "#/$defs/ledger"
         }
       }
     },

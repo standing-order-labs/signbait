@@ -38,6 +38,7 @@ pub fn scene(world: &World, thief: Option<Address>) -> Scene {
             function: "create".to_string(),
             order: None,
             payments: Vec::new(),
+            allowances: Vec::new(),
             new_owner: Some(text(&owner)),
             creation: Some(Creation {
                 wasm_hash,

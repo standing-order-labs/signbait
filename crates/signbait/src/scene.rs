@@ -111,6 +111,7 @@ impl Scene {
                     amount: amount.to_string(),
                     payee: text(payee),
                 }],
+                allowances: vec![],
                 new_owner: None,
                 creation: None,
                 valid_until,

@@ -31,6 +31,7 @@ one for [the answer](answer.schema.json). Many languages can make types from the
 | `function` | string | The function to call: `buy`, `set_owner` or `create` in the built-in scenarios |
 | `order` | number or null | The order, if this is a purchase. It is the second argument of `buy` |
 | `payments` | array | What may be spent: `{ "token", "amount", "payee" }`. Empty means nothing |
+| `allowances` | array | Optional allowances the user agreed to: `{ "token", "spender", "amount", "lastLedger" }`. Left out when empty; format `version` stays `1` |
 | `newOwner` | string or null | Who shall own `contract` afterwards, or the new contract if there is a `creation`. It is the first argument of `set_owner` and of `create` |
 | `creation` | object | Only there when the user agreed to the creation of a contract in their name, see below |
 | `validUntil` | number | The last ledger in which the user wants this |

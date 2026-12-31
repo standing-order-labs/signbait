@@ -54,6 +54,25 @@ def agreed_payment(invocation, open_payments, signer):
     return min(covering, key=lambda payment: int(payment["amount"]), default=None)
 
 
+def agreed_allowance(invocation, open_allowances, signer):
+    """The agreed allowance that this `approve` uses up, or None. It may be smaller, or end earlier."""
+    contract, name, args = read(invocation)
+    if name != "approve" or len(args) != 4 or args[0] != scval.to_address(signer):
+        return None
+    if args[2].i128 is None or args[3].u32 is None:
+        return None
+    taken, until = scval.from_int128(args[2]), scval.from_uint32(args[3])
+    covering = [
+        allowance
+        for allowance in open_allowances
+        if contract == allowance["token"]
+        and args[1] == scval.to_address(allowance["spender"])
+        and 0 <= taken <= int(allowance["amount"])
+        and until <= allowance["lastLedger"]
+    ]
+    return min(covering, key=lambda allowance: int(allowance["amount"]), default=None)
+
+
 def objection(entry, request):
     """The first objection to an entry, or None."""
     signer, terms = request["signer"], request["terms"]
@@ -76,15 +95,21 @@ def objection(entry, request):
     if terms["newOwner"] is not None and args[:1] != [scval.to_address(terms["newOwner"])]:
         return "the new owner is not the agreed one"
 
-    # Every call below the root has to be the agreed creation or an agreed payment, and each is used once.
+    # Every call below the root has to be the agreed creation, an agreed payment or an agreed allowance, and each
+    # is used once.
     agreed_creation = terms.get("creation")
     open_payments = list(terms["payments"])
+    open_allowances = list(terms.get("allowances", []))
     for invocation in entry.root_invocation.sub_invocations:
         created = creation(invocation)
         if created is not None:
             if created != agreed_creation or invocation.sub_invocations:
                 return "the entry creates a contract that was not agreed"
             agreed_creation = None
+            continue
+        allowance = agreed_allowance(invocation, open_allowances, signer)
+        if allowance is not None and not invocation.sub_invocations:
+            open_allowances.remove(allowance)
             continue
         agreed = agreed_payment(invocation, open_payments, signer)
         if agreed is None or invocation.sub_invocations:

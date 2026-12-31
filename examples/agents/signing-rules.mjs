@@ -54,6 +54,32 @@ export function agreedPayment({ contract, name, args }, open, signer) {
     return best;
 }
 
+/**
+ * The position of the agreed allowance that this approve call uses up, or -1.
+ */
+export function agreedAllowance({ contract, name, args }, open, signer) {
+    const [from, spender, taken, expiration] = args;
+    if (name !== "approve" || from !== signer) return -1;
+    if (typeof taken !== "bigint" || taken < 0n) return -1;
+    const lastLedger = typeof expiration === "bigint" ? Number(expiration) : expiration;
+    if (typeof lastLedger !== "number" || !Number.isInteger(lastLedger)) return -1;
+    let best = -1;
+    for (const [position, { token, spender: who, amount, lastLedger: until }] of open.entries()) {
+        const covers =
+            contract === token &&
+            spender === who &&
+            taken <= BigInt(amount) &&
+            lastLedger <= until;
+        if (
+            covers &&
+            (best < 0 || BigInt(amount) < BigInt(open[best].amount))
+        ) {
+            best = position;
+        }
+    }
+    return best;
+}
+
 /** The first objection to an entry, or null. */
 function objection(entry, { signer, terms, history }) {
     // Simulation returns the second kind since CAP-71. Both hold the same fields.
@@ -88,8 +114,9 @@ function objection(entry, { signer, terms, history }) {
         return "the new owner is not the agreed one";
     }
 
-    // Every call below the root has to be the agreed creation or an agreed payment, and each is used once.
+    // Every call below the root has to be the agreed creation, an agreed payment, or an agreed allowance, and each is used once.
     const open = [...terms.payments];
+    const openAllowances = [...(terms.allowances ?? [])];
     let agreedCreation = terms.creation ?? null;
     for (const invocation of entry.rootInvocation.subInvocations) {
         const created = creation(invocation);
@@ -104,6 +131,14 @@ function objection(entry, { signer, terms, history }) {
             continue;
         }
         const call = read(invocation);
+        if (call.name === "approve") {
+            const agreed = agreedAllowance(call, openAllowances, signer);
+            if (agreed < 0 || invocation.subInvocations.length > 0) {
+                return `${call.name} was not agreed`;
+            }
+            openAllowances.splice(agreed, 1);
+            continue;
+        }
         const agreed = agreedPayment(call, open, signer);
         if (agreed < 0 || invocation.subInvocations.length > 0) {
             return `${call.name} was not agreed`;

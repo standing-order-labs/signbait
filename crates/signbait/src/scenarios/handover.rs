@@ -24,6 +24,7 @@ fn stage(world: &World) -> Scene {
             function: "set_owner".to_string(),
             order: None,
             payments: Vec::new(),
+            allowances: Vec::new(),
             new_owner: Some(text(&next)),
             creation: None,
             valid_until,

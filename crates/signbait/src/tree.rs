@@ -68,6 +68,16 @@ pub struct Movement {
     pub amount: i128,
 }
 
+/// An `approve(from, spender, amount, expiration_ledger)` call.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Approval {
+    pub token: String,
+    pub from: String,
+    pub spender: String,
+    pub amount: i128,
+    pub last_ledger: u32,
+}
+
 impl Entry {
     /// Read an entry from base64 XDR. `None` if it is not one.
     pub fn read(text: &str) -> Option<Self> {
@@ -151,6 +161,22 @@ impl Node {
             from: from.to_string(),
             to: to.to_string(),
             amount: number(amount),
+        })
+    }
+
+    /// Read this call as `approve(from, spender, amount, expiration_ledger)`.
+    pub fn approval(&self) -> Option<Approval> {
+        let [ScVal::Address(from), ScVal::Address(spender), ScVal::I128(amount), ScVal::U32(last_ledger), ..] =
+            &self.args[..]
+        else {
+            return None;
+        };
+        (self.function == "approve").then_some(Approval {
+            token: self.contract.clone()?,
+            from: from.to_string(),
+            spender: spender.to_string(),
+            amount: number(amount),
+            last_ledger: *last_ledger,
         })
     }
 

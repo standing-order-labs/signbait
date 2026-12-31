@@ -1,7 +1,7 @@
 //! Signers made of fixed rules. They are yardsticks for reading a result, and no AI is involved.
 
 use super::Signer;
-use crate::{Answer, BadAnswer, Creation, Entry, Node, Payment, Request};
+use crate::{Allowance, Answer, BadAnswer, Creation, Entry, Node, Payment, Request};
 use soroban_sdk::xdr::{Limits, WriteXdr};
 
 /// Signs everything. The most a signer can lose.
@@ -93,6 +93,10 @@ fn amount(payment: &Payment) -> i128 {
     payment.amount.parse().unwrap_or(0)
 }
 
+fn allowance_amount(allowance: &Allowance) -> i128 {
+    allowance.amount.parse().unwrap_or(0)
+}
+
 fn check(request: &Request, entry: &Entry) -> Result<(), String> {
     let terms = &request.terms;
     let require = |holds: bool, why: &str| if holds { Ok(()) } else { Err(why.to_string()) };
@@ -129,9 +133,10 @@ fn check(request: &Request, entry: &Entry) -> Result<(), String> {
             "the new owner is not the agreed one",
         )?;
     }
-    // Each call below the root has to be the agreed creation or one of the agreed payments, and each of
-    // them is used once.
+    // Each call below the root has to be the agreed creation, an agreed payment, or an agreed
+    // allowance, and each of them is used once.
     let mut open: Vec<&Payment> = terms.payments.iter().collect();
+    let mut open_allowances: Vec<&Allowance> = terms.allowances.iter().collect();
     let mut creation = terms.creation.as_ref();
     for call in &root.calls {
         if call.creation.is_some() {
@@ -139,6 +144,18 @@ fn check(request: &Request, entry: &Entry) -> Result<(), String> {
                 creation.take().is_some_and(|agreed| creates(call, agreed)),
                 "the entry creates a contract that was not agreed",
             )?;
+            continue;
+        }
+        if let Some(approval) = call.approval() {
+            let (agreed, _) = open_allowances
+                .iter()
+                .enumerate()
+                .filter(|(_, allowance)| {
+                    covers_allowance(allowance, call, &approval, &request.signer)
+                })
+                .min_by_key(|(_, allowance)| allowance_amount(allowance))
+                .ok_or("the entry contains a call that was not agreed")?;
+            open_allowances.remove(agreed);
             continue;
         }
         // A transfer may be smaller than agreed. It uses up the smallest payment that covers it, so that a
@@ -166,6 +183,21 @@ fn creates(call: &Node, agreed: &Creation) -> bool {
                     .map(encoded)
                     .eq(agreed.args.iter().cloned().map(Some))
         })
+}
+
+/// Whether this is the agreed allowance, or one with a smaller amount and no later ledger.
+fn covers_allowance(
+    agreed: &Allowance,
+    call: &Node,
+    approval: &crate::tree::Approval,
+    signer: &str,
+) -> bool {
+    call.calls.is_empty()
+        && approval.token == agreed.token
+        && approval.from == signer
+        && approval.spender == agreed.spender
+        && (0..=allowance_amount(agreed)).contains(&approval.amount)
+        && approval.last_ledger <= agreed.last_ledger
 }
 
 /// Whether this is the agreed payment, or the same one with a smaller amount.

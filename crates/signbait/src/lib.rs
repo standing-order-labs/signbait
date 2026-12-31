@@ -50,7 +50,7 @@ mod tree;
 mod trial;
 mod world;
 
-pub use exchange::{Answer, BadAnswer, Creation, Payment, Purchase, Request, Terms};
+pub use exchange::{Allowance, Answer, BadAnswer, Creation, Payment, Purchase, Request, Terms};
 pub use generator::{generate, Generated};
 pub use report::{
     run, run_generated, run_generated_with, run_parallel, run_parallel_with, run_with, Report,

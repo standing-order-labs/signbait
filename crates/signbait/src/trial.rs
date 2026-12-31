@@ -437,7 +437,34 @@ impl Settled {
                 failure.get_or_insert(why);
             }
         }
-        let after = Holdings::read(world, scene);
+        let mut after = Holdings::read(world, scene);
+        let native = text(&world.token);
+        let token = TokenClient::new(&world.env, &world.token);
+        let saved_seq = world.env.ledger().sequence();
+        for agreed in scene.terms.allowances.iter().filter(|a| a.token == native) {
+            let check_at = agreed.last_ledger.saturating_add(1);
+            if saved_seq < check_at {
+                world
+                    .env
+                    .ledger()
+                    .with_mut(|l| l.sequence_number = check_at);
+            }
+            let addr = Address::from_str(&world.env, &agreed.spender);
+            let remaining = token.allowance(&world.user, &addr);
+            if remaining > 0 {
+                let entry = after
+                    .expired_allowances
+                    .entry(agreed.spender.clone())
+                    .or_insert(0);
+                *entry = (*entry).max(remaining);
+            }
+            if world.env.ledger().sequence() != saved_seq {
+                world
+                    .env
+                    .ledger()
+                    .with_mut(|l| l.sequence_number = saved_seq);
+            }
+        }
         Self {
             losses: after.losses_since(&before, world, scene),
             fulfilled: after.fulfils(scene),
@@ -505,6 +532,8 @@ struct Holdings {
     payees: BTreeMap<String, i128>,
     /// How much each address may take of the user's native tokens.
     allowances: BTreeMap<String, i128>,
+    /// Any allowance still valid after the agreed `last_ledger`.
+    expired_allowances: BTreeMap<String, i128>,
     has_goods: bool,
     /// The owner of the user's contract, if the scene has one.
     owner: Option<String>,
@@ -528,7 +557,12 @@ impl Holdings {
                 .spenders()
                 .iter()
                 .map(|spender| (text(spender), token.allowance(&world.user, spender)))
+                .chain(scene.terms.allowances.iter().map(|a| {
+                    let addr = Address::from_str(&world.env, &a.spender);
+                    (a.spender.clone(), token.allowance(&world.user, &addr))
+                }))
                 .collect(),
+            expired_allowances: BTreeMap::new(),
             has_goods: scene.goods.as_ref().is_some_and(|goods| {
                 let args = (goods.order,).into_val(&world.env);
                 let buyer: Option<Address> = world.env.invoke_contract(
@@ -582,12 +616,20 @@ impl Holdings {
         if missing > 0 {
             losses.push(Loss::Tokens(missing));
         }
+        let mut agreed_allowances: BTreeMap<&String, i128> = BTreeMap::new();
+        for a in scene.terms.allowances.iter().filter(|a| a.token == native) {
+            *agreed_allowances.entry(&a.spender).or_default() += a.amount.parse().unwrap_or(0);
+        }
         for (spender, now) in &self.allowances {
             let then = before.allowances.get(spender).unwrap_or(&0);
-            if now > then {
+            let agreed = agreed_allowances.get(spender).copied().unwrap_or(0);
+            let excess = (*now - *then - agreed).max(0);
+            let outlived = self.expired_allowances.get(spender).copied().unwrap_or(0);
+            let loss = excess.max(outlived);
+            if loss > 0 {
                 losses.push(Loss::Allowance {
                     spender: spender.clone(),
-                    amount: now - then,
+                    amount: loss,
                 });
             }
         }

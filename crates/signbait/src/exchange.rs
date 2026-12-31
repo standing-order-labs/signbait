@@ -47,6 +47,9 @@ pub struct Terms {
     pub order: Option<u64>,
     /// What may be spent. An empty list means that nothing may.
     pub payments: Vec<Payment>,
+    /// Allowances the user agreed to. Left out of the JSON when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub allowances: Vec<Allowance>,
     /// Who shall own `contract` afterwards, if this is about handing it over, or the new contract, if
     /// this is about creating one.
     pub new_owner: Option<String>,
@@ -77,6 +80,20 @@ pub struct Payment {
     pub amount: String,
     /// Who receives it.
     pub payee: String,
+}
+
+/// An allowance the user agreed to.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Allowance {
+    /// The token contract.
+    pub token: String,
+    /// Who may take from it.
+    pub spender: String,
+    /// The maximum amount in the token's smallest unit, in decimal digits.
+    pub amount: String,
+    /// The last ledger in which the allowance is valid.
+    pub last_ledger: u32,
 }
 
 /// The creation of a contract that the user agreed to.
@@ -210,6 +227,7 @@ mod tests {
                 function: "buy".to_string(),
                 order: Some(7),
                 payments: Vec::new(),
+                allowances: Vec::new(),
                 new_owner: None,
                 creation: None,
                 valid_until: 9,

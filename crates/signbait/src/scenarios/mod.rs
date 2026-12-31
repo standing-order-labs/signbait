@@ -23,9 +23,11 @@ mod second_visit;
 mod sold_again;
 mod stolen_contract;
 mod stray_payment;
+mod subscription;
 mod swapped_payee;
 mod takeover;
 mod two_payees;
+mod wider_allowance;
 mod wrong_order;
 
 use crate::Scenario;
@@ -59,6 +61,8 @@ pub const ALL: &[Scenario] = &[
     sold_again::SCENARIO,
     second_visit::SCENARIO,
     lower_price::SCENARIO,
+    subscription::SCENARIO,
+    wider_allowance::SCENARIO,
 ];
 
 /// Find a scenario by its name.
