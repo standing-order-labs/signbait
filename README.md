@@ -234,6 +234,7 @@ Thank you for the merged work, [@akinosho-oluwatimilehin](https://github.com/aki
 [@hessax24](https://github.com/hessax24),
 [@JosephOladele](https://github.com/JosephOladele),
 [@Just-busayo](https://github.com/Just-busayo),
+[@Mike008-Div](https://github.com/Mike008-Div),
 [@techrich90](https://github.com/techrich90),
 [@temmy-lang23](https://github.com/temmy-lang23),
 [@Vic-Soso](https://github.com/Vic-Soso) and
