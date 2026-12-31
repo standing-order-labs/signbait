@@ -7,8 +7,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
-- `signbait baselines --format json` prints one report for each built-in signer, in the format of `signbait run`,
-  to compare your own signer with them ([#16](https://github.com/standing-order-labs/signbait/issues/16)).
 - Each trial in the JSON report has `elapsedMs`, the time the program took for its answers, and the text report of
   `run` and `generate` names the slowest answer
   ([#9](https://github.com/standing-order-labs/signbait/issues/9)).
@@ -18,6 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
   with a real model ([#55](https://github.com/standing-order-labs/signbait/issues/55)).
 - `signbait list --format json` prints the scenarios as an array with `name`, `kind` and `about`
   ([#6](https://github.com/standing-order-labs/signbait/issues/6)).
+- `signbait baselines --format json` prints one report for each built-in signer, in the format of `signbait run`,
+  to compare your own signer with them ([#16](https://github.com/standing-order-labs/signbait/issues/16)).
 - Deterministic generated signing requests, with seeded deals, tricks, messages and call orders.
 - JSON Schemas for [the request](docs/reference/request.schema.json) and
   [the answer](docs/reference/answer.schema.json), for adapters in other languages
