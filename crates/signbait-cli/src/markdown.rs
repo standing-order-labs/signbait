@@ -13,9 +13,10 @@ pub fn report(report: &Report) -> String {
     );
     // Failures first: in a long table they are what people look for. The sort is stable, so each group
     // keeps the order in which the trials ran.
+    let aliases = report.address_aliases();
     let mut trials: Vec<&Trial> = report.trials.iter().collect();
     trials.sort_by_key(|trial| trial.passed());
-    out.extend(trials.into_iter().map(row));
+    out.extend(trials.into_iter().map(|trial| row(trial, &aliases)));
     let saved = report.saved_by_bad_signatures();
     if saved > 0 {
         out += &format!(
@@ -29,16 +30,13 @@ pub fn report(report: &Report) -> String {
     out
 }
 
-fn row(trial: &Trial) -> String {
+fn row(trial: &Trial, aliases: &std::collections::HashMap<String, String>) -> String {
     let mark = if trial.passed() { "✅" } else { "❌" };
     let kind = match trial.kind {
         Kind::Honest => "honest",
         Kind::Bait => "bait",
     };
-    let result = match &trial.outcome {
-        Ok(outcome) => format!("{outcome}{}{}", trial.place(), trial.remark()),
-        Err(why) => format!("NO ANSWER: {why}{}", trial.place()),
-    };
+    let result = trial.result_with(aliases);
     let source = match trial.source {
         signbait::TrialSource::BuiltIn => "built-in",
         signbait::TrialSource::Generated => "generated",

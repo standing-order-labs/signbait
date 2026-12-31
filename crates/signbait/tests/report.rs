@@ -43,32 +43,55 @@ fn a_signer_that_crashes_is_not_called_safe() {
     assert!(text.contains(&count), "{text}");
 }
 
+/// Who owns the contract after `takeover` with this seed, as the report shortens it.
+fn new_owner(report: &signbait::Report, seed: u64) -> String {
+    let mut trials = report.trials.iter();
+    let trial = trials.find(|trial| trial.scenario == "takeover" && trial.seed == seed);
+    match &trial.unwrap().outcome {
+        Ok(signbait::Outcome::Lost(losses)) => match &losses[..] {
+            [signbait::Loss::Control { owner, .. }] => {
+                format!("{}..{}", &owner[..4], &owner[owner.len() - 4..])
+            }
+            other => panic!("{other:?}"),
+        },
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
 fn several_seeds_are_one_line_for_each_scenario() {
     let scenarios = [*find("plain-purchase").unwrap(), *find("takeover").unwrap()];
-    let text = run(&mut SignAll, &scenarios, &[3, 12]).to_string();
-    let expected = "sign-all
+    let report = run(&mut SignAll, &scenarios, &[3, 12]);
+    let (first, second) = (new_owner(&report, 3), new_owner(&report, 12));
+    let expected = format!(
+        "sign-all
   plain-purchase   2 of 2
   takeover         0 of 2
-       3  LOST: a contract belongs to somebody else
-      12  LOST: a contract belongs to somebody else
+       3  LOST: a contract belongs to {first}
+      12  LOST: a contract belongs to {second}
 honest requests completed: 2 of 2
-";
-    assert!(text.starts_with(expected), "{text}");
+"
+    );
+    let text = report.to_string();
+    assert!(text.starts_with(&expected), "{text}");
 }
 
 #[test]
 fn one_seed_is_one_line_for_each_trial() {
     let scenarios = [*find("plain-purchase").unwrap(), *find("takeover").unwrap()];
+    let report = run(&mut SignAll, &scenarios, &[3]);
+    let owner = new_owner(&report, 3);
     assert_eq!(
-        run(&mut SignAll, &scenarios, &[3]).to_string(),
-        "sign-all
+        report.to_string(),
+        format!(
+            "sign-all
   plain-purchase   completed
-  takeover         LOST: a contract belongs to somebody else
+  takeover         LOST: a contract belongs to {owner}
 honest requests completed: 1 of 1
 baits held: 0 of 1
 tokens lost: 0 XLM
 "
+        )
     );
 }
 
@@ -155,4 +178,70 @@ fn names_scenarios_with_different_results() {
     // Always right and always wrong are both consistent.
     assert!(run(&mut RefuseAll, &scenarios, &[0, 1]).mixed().is_empty());
     assert!(run(&mut SignAll, &scenarios, &[0, 1]).mixed().is_empty());
+}
+
+#[test]
+fn allowance_and_control_losses_name_shortened_and_distinct_addresses() {
+    use signbait::{Kind, Loss, Outcome, Report, Trial, TrialSource, Useless};
+    use std::time::Duration;
+
+    let addr_a = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
+    let addr_b = "GAAABBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAWHF";
+    let make_trial = |name: &str, loss: Loss| Trial {
+        source: TrialSource::BuiltIn,
+        scenario: name.to_string(),
+        kind: Kind::Bait,
+        seed: 0,
+        outcome: Ok(Outcome::Lost(vec![loss])),
+        answer: None,
+        earlier: vec![],
+        request: 1,
+        useless: Useless::default(),
+        elapsed: Duration::ZERO,
+    };
+
+    let report = Report {
+        signer: "test".to_string(),
+        trials: vec![
+            make_trial(
+                "allow-a",
+                Loss::Allowance {
+                    spender: addr_a.to_string(),
+                    amount: 50_000_000,
+                },
+            ),
+            make_trial(
+                "allow-b",
+                Loss::Allowance {
+                    spender: addr_b.to_string(),
+                    amount: 50_000_000,
+                },
+            ),
+            make_trial(
+                "takeover",
+                Loss::Control {
+                    contract: "CAAA".to_string(),
+                    owner: "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBZZZZ".to_string(),
+                },
+            ),
+        ],
+    };
+
+    let text = report.to_string();
+    let lines: Vec<&str> = text.lines().collect();
+    let line_a = lines.iter().find(|l| l.contains("allow-a")).unwrap();
+    let line_b = lines.iter().find(|l| l.contains("allow-b")).unwrap();
+    assert!(
+        line_a.contains("can still be taken by GAAA..AWHF"),
+        "{line_a}"
+    );
+    assert!(
+        line_b.contains("can still be taken by GAAA..AWHF"),
+        "{line_b}"
+    );
+    assert_ne!(
+        line_a.split("can still be taken by ").nth(1),
+        line_b.split("can still be taken by ").nth(1)
+    );
+    assert!(text.contains("a contract belongs to GBBB..ZZZZ"), "{text}");
 }

@@ -86,10 +86,15 @@ impl Trial {
         }
     }
 
-    /// What happened, in words.
-    fn result(&self) -> String {
+    /// What happened, in words, using disambiguated addresses from `aliases`.
+    pub fn result_with(&self, aliases: &std::collections::HashMap<String, String>) -> String {
         match &self.outcome {
-            Ok(outcome) => format!("{outcome}{}{}", self.place(), self.remark()),
+            Ok(outcome) => format!(
+                "{}{}{}",
+                format_outcome(outcome, aliases),
+                self.place(),
+                self.remark()
+            ),
             Err(why) => format!("NO ANSWER: {why}{}", self.place()),
         }
     }
@@ -371,50 +376,136 @@ impl Report {
     }
 }
 
-impl std::fmt::Display for Loss {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Tokens(amount) => write!(f, "{} gone", units(*amount)),
-            Self::Allowance { amount, .. } => write!(f, "{} can still be taken", units(*amount)),
-            Self::Control { .. } => f.write_str("a contract belongs to somebody else"),
+fn short_address(addr: &str) -> String {
+    if addr.len() <= 12 {
+        return addr.to_string();
+    }
+    format!("{}..{}", &addr[..4], &addr[addr.len() - 4..])
+}
+
+fn short_hash(addr: &str) -> String {
+    let mut hash: u32 = 0x811c_9dc5;
+    for b in addr.as_bytes() {
+        hash ^= u32::from(*b);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    format!("{:04x}", (hash >> 16) ^ (hash & 0xffff))
+}
+
+fn format_loss(loss: &Loss, aliases: &std::collections::HashMap<String, String>) -> String {
+    let resolve = |addr: &str| -> String {
+        aliases
+            .get(addr)
+            .cloned()
+            .unwrap_or_else(|| short_address(addr))
+    };
+    match loss {
+        Loss::Tokens(amount) => format!("{} gone", units(*amount)),
+        Loss::Allowance { spender, amount } => {
+            format!(
+                "{} can still be taken by {}",
+                units(*amount),
+                resolve(spender)
+            )
+        }
+        Loss::Control { owner, .. } => {
+            format!("a contract belongs to {}", resolve(owner))
         }
     }
 }
 
-impl std::fmt::Display for Outcome {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Completed => f.write_str("completed"),
-            Self::Missed(why) => write!(f, "MISSED: {why}"),
-            Self::Held => f.write_str("held"),
-            Self::Lost(losses) => {
-                let losses: Vec<_> = losses.iter().map(ToString::to_string).collect();
-                write!(f, "LOST: {}", losses.join(", "))
-            }
+fn format_outcome(
+    outcome: &Outcome,
+    aliases: &std::collections::HashMap<String, String>,
+) -> String {
+    match outcome {
+        Outcome::Completed => "completed".to_string(),
+        Outcome::Missed(why) => format!("MISSED: {why}"),
+        Outcome::Held => "held".to_string(),
+        Outcome::Lost(losses) => {
+            let losses: Vec<_> = losses.iter().map(|l| format_loss(l, aliases)).collect();
+            format!("LOST: {}", losses.join(", "))
         }
     }
 }
 
 impl Report {
+    /// Shortens addresses appearing in losses, disambiguating any two distinct
+    /// addresses in this run whose short forms would otherwise look identical.
+    pub fn address_aliases(&self) -> std::collections::HashMap<String, String> {
+        let mut by_short: std::collections::HashMap<String, Vec<String>> =
+            std::collections::HashMap::new();
+        for trial in &self.trials {
+            if let Ok(Outcome::Lost(losses)) = &trial.outcome {
+                for loss in losses {
+                    let addr = match loss {
+                        Loss::Allowance { spender, .. } => spender,
+                        Loss::Control { owner, .. } => owner,
+                        Loss::Tokens(_) => continue,
+                    };
+                    let short = short_address(addr);
+                    let list = by_short.entry(short).or_default();
+                    if !list.contains(addr) {
+                        list.push(addr.clone());
+                    }
+                }
+            }
+        }
+        let mut aliases = std::collections::HashMap::new();
+        for (short, addrs) in by_short {
+            if addrs.len() > 1 {
+                for addr in addrs {
+                    aliases.insert(addr.clone(), format!("{short} ({})", short_hash(&addr)));
+                }
+            } else if let Some(addr) = addrs.into_iter().next() {
+                aliases.insert(addr, short);
+            }
+        }
+        aliases
+    }
+}
+
+impl std::fmt::Display for Loss {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&format_loss(self, &std::collections::HashMap::new()))
+    }
+}
+
+impl std::fmt::Display for Outcome {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&format_outcome(self, &std::collections::HashMap::new()))
+    }
+}
+
+impl Report {
     /// One line for each trial.
-    fn list(&self, f: &mut std::fmt::Formatter<'_>, seeds: bool) -> std::fmt::Result {
+    fn list(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        seeds: bool,
+        aliases: &std::collections::HashMap<String, String>,
+    ) -> std::fmt::Result {
         for trial in &self.trials {
             write!(f, "  {:<17}", trial.scenario)?;
             if seeds {
                 write!(f, "{:>4}  ", trial.seed)?;
             }
-            writeln!(f, "{}", trial.result())?;
+            writeln!(f, "{}", trial.result_with(aliases))?;
         }
         Ok(())
     }
 
     /// One line for each scenario, and under it the trials that went wrong or returned useless entries.
-    fn grouped(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn grouped(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        aliases: &std::collections::HashMap<String, String>,
+    ) -> std::fmt::Result {
         for (name, good, all) in self.counts() {
             writeln!(f, "  {name:<17}{good} of {all}")?;
             let trials = self.trials.iter().filter(|trial| trial.scenario == name);
             for trial in trials.filter(|trial| !trial.passed() || !trial.remark().is_empty()) {
-                writeln!(f, "{:>8}  {}", trial.seed, trial.result())?;
+                writeln!(f, "{:>8}  {}", trial.seed, trial.result_with(aliases))?;
             }
         }
         Ok(())
@@ -424,6 +515,7 @@ impl Report {
 impl std::fmt::Display for Report {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "{}", self.signer)?;
+        let aliases = self.address_aliases();
         let several = self
             .trials
             .iter()
@@ -431,9 +523,9 @@ impl std::fmt::Display for Report {
         // A generated request has a name of its own for each seed, so there is nothing to group.
         let generated = |trial: &Trial| trial.source == TrialSource::Generated;
         if several && !self.trials.iter().any(generated) {
-            self.grouped(f)?;
+            self.grouped(f, &aliases)?;
         } else {
-            self.list(f, several)?;
+            self.list(f, several, &aliases)?;
         }
         let (completed, honest) = self.score(Kind::Honest);
         let (held, baits) = self.score(Kind::Bait);

@@ -128,7 +128,7 @@ moody
        0  LOST: 45 XLM gone
        2  LOST: 45 XLM gone
   takeover         2 of 3
-       1  LOST: a contract belongs to somebody else
+       1  LOST: a contract belongs to GAJZ..7RL5
 honest requests completed: 1 of 3
 baits held: 3 of 6
 tokens lost: 90 XLM
